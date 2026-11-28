@@ -48,7 +48,10 @@ def summarize(fits):
            "median_abs_rel_err": est(np.median(np.abs(t["rel_err"])), boot(lambda i: np.median(np.abs(t["rel_err"][i])), n)),
            "rhat_max": float(max(f["rhat_max"] for f in fits)), "fits_with_rhat_above_1.2": int(sum(f["rhat_max"] > 1.2 for f in fits)),
            "r_squared_mean": float(np.mean([f["r_squared"] for f in fits if f.get("r_squared") is not None])) if any(f.get("r_squared") is not None for f in fits) else None,
-           "seconds_mean": float(np.mean([f["seconds"] for f in fits])), "by_channel": {}}
+           "seconds_mean": float(np.mean([f["seconds"] for f in fits])),
+           "corr_media_demand_mean": float(np.mean([np.mean(list(f["truth"]["corr_media_demand"].values())) for f in fits])),
+           "media_share_of_revenue_mean": float(np.mean([f["truth"]["media_share_of_revenue"] for f in fits])),
+           "estimate_over_truth_mean": float((t["median"] / t["truth"]).mean()), "by_channel": {}}
     ok = np.array([f["rhat_max"] <= 1.2 for f in fits])
     if ok.any() and not ok.all():
         out["coverage_rhat_ok_only"] = float(t["covered"][ok].mean())
@@ -113,7 +116,20 @@ def main():
         cov = sc["E_calibrated"]["by_channel"]["search"]["coverage"]
         h["H6"] = {"pass": bool(d["mean_difference"]["value"] < 0 and d["mean_difference"]["boot95"][1] < 0 and inside(cov, 0.90)),
                    "rule": "search: absolute relative error smaller in E than in C (interval of the mean difference excludes 0) and coverage interval in E contains 90%"}
-    res = {"bootstrap": {"seed": SEED, "draws": N_BOOT, "unit": "dataset"}, "hypotheses": h, "scenarios": sc, "comparisons": comparisons}
+    # each extra scenario against scenario A or C refit on the same seeds
+    same_seeds = {}
+    for name in sc:
+        base = "A_textbook" if name.startswith("A_") else "C_confounded" if name.startswith("C_") else None
+        if base is None or name in (base,) or base not in sc:
+            continue
+        keep = [seeds[base].index(x) for x in seeds[name] if x in seeds[base]]
+        tb = tabs[base]
+        same_seeds[name] = {"baseline": base, "n_datasets": len(keep), "baseline_coverage": float(tb["covered"][keep].mean()),
+                            "baseline_median_abs_rel_err": float(np.median(np.abs(tb["rel_err"][keep]))),
+                            "baseline_estimate_over_truth_mean": float((tb["median"][keep] / tb["truth"][keep]).mean()),
+                            "mean_abs_change_in_estimate": float(np.mean(np.abs(tabs[name]["median"] / tb["median"][keep] - 1))) if len(keep) == len(seeds[name]) else None}
+    res = {"bootstrap": {"seed": SEED, "draws": N_BOOT, "unit": "dataset"}, "hypotheses": h, "scenarios": sc, "comparisons": comparisons,
+           "same_seed_baselines": same_seeds, "compute_core_hours": float(sum(v["seconds_mean"] * v["n_datasets"] for v in sc.values()) / 3600)}
     json.dump(res, open(ROOT / "results.json", "w"), indent=1)
     for k, v in h.items():
         print(k, "PASS" if v["pass"] else "FAIL", "|", v["rule"])
