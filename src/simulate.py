@@ -76,7 +76,8 @@ def simulate(sc: Scenario, seed: int):
     beta = np.array([sc.true_roi[m] * spend[:, :, m].sum() / (effect_unit[:, :, m] * pop[:, None]).sum() for m in range(M)])
     incremental = effect_unit * beta[None, None, :]                        # revenue per person due to each channel
     noise = rng.normal(0, sc.noise_sd, (G, T)) * base_level[:, None]
-    revenue_pc = baseline + incremental.sum(axis=2) + noise
+    # Meridian rejects negative revenue. With 30% noise a few cells fall below zero; they are set to zero (no effect in the other scenarios).
+    revenue_pc = np.maximum(baseline + incremental.sum(axis=2) + noise, 0.0)
     revenue = revenue_pc * pop[:, None]
 
     weeks = pd.date_range("2023-01-02", periods=T, freq="W-MON").strftime("%Y-%m-%d")
