@@ -34,6 +34,7 @@ CHECKS = {
 POSTHOC = {                                     # added after seeing the main results, not pre-registered
     "C_mild_confounding": dict(sc=S.Scenario("C_confounded", confounding=0.3, demand_sd=0.15), seeds=10),
     "C_shocks_without_confounding": dict(sc=S.Scenario("C_confounded", confounding=0.0, demand_sd=0.15), seeds=10),
+    "C_very_mild_confounding": dict(sc=S.Scenario("C_confounded", confounding=0.1, demand_sd=0.15), seeds=10),
 }
 DEFAULT_PRIOR = (0.2, 0.9)                      # Meridian's default LogNormal ROI prior
 EXPERIMENT_ERROR = 0.15                         # relative error of the simulated experiment, and sigma of the prior built from it
