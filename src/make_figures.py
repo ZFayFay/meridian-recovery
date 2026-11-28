@@ -1,0 +1,156 @@
+"""Draw the charts from results.json and the per-fit files in checks/raw/.
+
+Usage: python src/make_figures.py
+"""
+import glob
+import json
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+import numpy as np  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[1]
+FIG = ROOT / "figures"
+BLUE, ORANGE, INK, GREY = "#257de0", "#f47230", "#191919", "#666666"
+LABEL = {"A_textbook": "A. Textbook", "B_far_from_prior": "B. True ROI far\nfrom the prior", "C_confounded": "C. Demand\ndrives media",
+         "D_national": "D. National\ndata only", "E_calibrated": "E. Confounded, search\nprior from experiment"}
+CHANNELS = ["search", "social", "video"]
+
+plt.rcParams.update({"font.size": 15, "axes.titlesize": 19, "axes.titleweight": "bold", "axes.titlelocation": "left", "axes.spines.top": False,
+                     "axes.spines.right": False, "axes.edgecolor": GREY, "text.color": INK, "axes.labelcolor": INK, "xtick.color": INK,
+                     "ytick.color": INK, "font.family": "DejaVu Sans"})
+
+
+def load(name):
+    return [json.load(open(f)) for f in sorted(glob.glob(str(ROOT / "checks" / "raw" / name / "*.json")))]
+
+
+def fig_coverage(res):
+    names = [n for n in LABEL if n in res["scenarios"]]
+    fig, ax = plt.subplots(figsize=(10, 6.2))
+    for i, n in enumerate(names):
+        c = res["scenarios"][n]["coverage"]
+        ok = c["boot95"][0] <= 0.90 <= c["boot95"][1]
+        ax.bar(i, 100 * c["value"], color=BLUE if ok else ORANGE, width=0.6)
+        ax.vlines(i, 100 * c["boot95"][0], 100 * c["boot95"][1], color=INK, lw=2)
+        ax.text(i + 0.08, 100 * c["value"] + 2, f"{100 * c['value']:.0f}%", fontsize=17, fontweight="bold")
+    ax.axhline(90, color=INK, ls="--", lw=1.5)
+    ax.text(len(names) - 0.5, 91.5, "target: 90%", ha="right", fontsize=13)
+    ax.set_xticks(range(len(names)))
+    ax.set_xticklabels([LABEL[n] for n in names], fontsize=12)
+    ax.set_ylim(0, 105)
+    ax.yaxis.set_major_formatter(lambda v, _: f"{v:.0f}%")
+    ax.set_ylabel("90% intervals that contain the true ROI")
+    ax.set_title("How often Meridian's 90% interval\ncontained the true ROI")
+    n = res["scenarios"][names[0]]["n_datasets"]
+    fig.text(0.01, 0.01, f"{n} simulated datasets per scenario, 3 channels each. Lines: 95% bootstrap interval over datasets. Orange: interval misses 90%.",
+             color=GREY, fontsize=10.5)
+    fig.tight_layout(rect=(0, 0.03, 1, 1))
+    fig.savefig(FIG / "01_coverage.png", dpi=160)
+    plt.close(fig)
+
+
+def fig_recovery(res):
+    """Estimate divided by truth, one dot per dataset and channel, per scenario."""
+    names = [n for n in LABEL if n in res["scenarios"]]
+    fig, ax = plt.subplots(figsize=(10, 6.2))
+    rng = np.random.default_rng(0)
+    for i, n in enumerate(names):
+        for j, ch in enumerate(CHANNELS):
+            r = [f["channels"][ch]["mean"] / f["truth"]["roi"][ch] for f in load(n)]
+            x = i + (j - 1) * 0.24 + rng.uniform(-0.06, 0.06, len(r))
+            ax.scatter(x, r, s=42, color=[BLUE, ORANGE, GREY][j], alpha=0.75, edgecolor="white", lw=0.6, label=ch.capitalize() if i == 0 else None)
+    ax.axhline(1, color=INK, ls="--", lw=1.5)
+    ax.text(len(names) - 0.5, 1.07, "estimate = truth", ha="right", fontsize=13)
+    ax.set_yscale("log")
+    ax.set_yticks([0.25, 0.5, 1, 2, 4, 8])
+    ax.yaxis.set_major_formatter(lambda v, _: f"{v:g}x")
+    ax.set_xticks(range(len(names)))
+    ax.set_xticklabels([LABEL[n] for n in names], fontsize=12)
+    ax.set_ylabel("Estimated ROI divided by true ROI (log scale)")
+    ax.set_title("Estimated ROI against the truth,\none dot per dataset and channel")
+    ax.legend(frameon=False, ncol=3, loc="upper left", fontsize=13)
+    fig.tight_layout()
+    fig.savefig(FIG / "02_recovery.png", dpi=160)
+    plt.close(fig)
+
+
+def fig_calibration(res):
+    if "E_calibrated" not in res["scenarios"] or "C_confounded" not in res["scenarios"]:
+        return
+    fig, ax = plt.subplots(figsize=(10, 6.2))
+    w = 0.36
+    for k, (n, c, name) in enumerate([("C_confounded", GREY, "Default prior on every channel"), ("E_calibrated", BLUE, "Search prior set from an experiment")]):
+        by = res["scenarios"][n]["by_channel"]
+        vals = [by[ch]["mean_of_estimates"] / by[ch]["true_roi"] for ch in CHANNELS]
+        xs = np.arange(3) + (k - 0.5) * w
+        ax.bar(xs, vals, width=w - 0.03, color=c, label=name)
+        for x, v in zip(xs, vals):
+            ax.text(x, v + 0.08, f"{v:.1f}x", ha="center", fontsize=15, fontweight="bold")
+    ax.axhline(1, color=INK, ls="--", lw=1.5)
+    ax.text(2.5, 1.08, "estimate = truth", ha="right", fontsize=13)
+    ax.set_xticks(range(3))
+    ax.set_xticklabels([c.capitalize() for c in CHANNELS])
+    ax.yaxis.set_major_formatter(lambda v, _: f"{v:g}x")
+    ax.set_ylabel("Mean estimated ROI divided by true ROI")
+    ax.set_title("An experiment on search fixed search,\nand left the other channels as they were")
+    ax.legend(frameon=False, loc="upper right", fontsize=13)
+    fig.tight_layout()
+    fig.savefig(FIG / "03_calibration.png", dpi=160)
+    plt.close(fig)
+
+
+def fig_geo_national(res):
+    cmp_ = res["comparisons"].get("geo_A_vs_national_D")
+    if not cmp_:
+        return
+    fig, ax = plt.subplots(figsize=(10, 6.2))
+    vals = [100 * cmp_["median_abs_rel_err_first"], 100 * cmp_["median_abs_rel_err_second"]]
+    ax.bar([0, 1], vals, color=[BLUE, ORANGE], width=0.55)
+    for x, v in zip([0, 1], vals):
+        ax.text(x, v + 1, f"{v:.0f}%", ha="center", fontsize=20, fontweight="bold")
+    ax.set_xticks([0, 1])
+    ax.set_xticklabels(["20 regions", "Same data summed\nto one national series"])
+    ax.yaxis.set_major_formatter(lambda v, _: f"{v:.0f}%")
+    ax.set_ylabel("Typical error of the ROI estimate\n(median absolute error, % of truth)")
+    ax.set_title("The same data, with and without regions")
+    fig.text(0.01, 0.01, f"{cmp_['n_datasets']} datasets fitted both ways.", color=GREY, fontsize=11)
+    fig.tight_layout(rect=(0, 0.03, 1, 1))
+    fig.savefig(FIG / "04_geo_vs_national.png", dpi=160)
+    plt.close(fig)
+
+
+def fig_cover(res):
+    sc = res["scenarios"]
+    if "C_confounded" not in sc:
+        return
+    by = sc["C_confounded"]["by_channel"]["search"]
+    fig = plt.figure(figsize=(16, 9), facecolor="#0e1a2b")
+    ax = fig.add_axes([0.07, 0.16, 0.86, 0.46], facecolor="#0e1a2b")
+    for y, v, c, name in [(1, by["true_roi"], "#338ced", "True return on search"), (0, by["mean_of_estimates"], ORANGE, "What the model reported")]:
+        ax.barh(y, v, color=c, height=0.55)
+        ax.text(v + 0.12, y, f"${v:.2f}", va="center", color="white", fontsize=44, fontweight="bold")
+        ax.text(0, y + 0.42, name, color="white", fontsize=24, va="bottom")
+    ax.set_xlim(0, by["mean_of_estimates"] * 1.3)
+    ax.set_ylim(-0.6, 1.9)
+    ax.axis("off")
+    fig.text(0.07, 0.86, "I gave Google's Meridian data where I knew the answer", color="white", fontsize=40, fontweight="bold")
+    fig.text(0.07, 0.77, "Revenue per dollar of search spend, when demand drives both sales and media", color="#c9d4e3", fontsize=24)
+    fig.text(0.07, 0.06, f"R-squared of that model: {sc['C_confounded']['r_squared_mean']:.2f}", color="#c9d4e3", fontsize=22)
+    fig.savefig(FIG / "cover.png", dpi=100, facecolor=fig.get_facecolor())
+    plt.close(fig)
+
+
+def main():
+    FIG.mkdir(exist_ok=True)
+    res = json.load(open(ROOT / "results.json"))
+    for f in (fig_coverage, fig_recovery, fig_calibration, fig_geo_national, fig_cover):
+        f(res)
+    print("figures written")
+
+
+if __name__ == "__main__":
+    main()
