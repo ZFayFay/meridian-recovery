@@ -1,7 +1,7 @@
 """Run the pre-registered fits. One JSON per (scenario, seed) in checks/raw/<scenario>/. Restartable: finished fits are skipped.
 
 Usage: python src/run_fits.py [group] [minutes]
-  group: main (scenarios A to E, default) or checks (the extra robustness fits)
+  group: main (scenarios A to E, default), checks (the pre-registered robustness fits) or posthoc (fits added after the main results)
   minutes: stop starting new fits after this many minutes (default 100)
 """
 import json
@@ -30,6 +30,10 @@ CHECKS = {
     "A_52_weeks": dict(sc=S.Scenario("A_textbook", n_weeks=52), seeds=10),
     "A_noise_30": dict(sc=S.Scenario("A_textbook", noise_sd=0.30), seeds=10),
     "A_long_sampling": dict(sc=S.Scenario("A_textbook"), seeds=5, mcmc=dict(n_adapt=1000, n_burnin=1000, n_keep=1000)),
+}
+POSTHOC = {                                     # added after seeing the main results, not pre-registered
+    "C_mild_confounding": dict(sc=S.Scenario("C_confounded", confounding=0.3, demand_sd=0.15), seeds=10),
+    "C_shocks_without_confounding": dict(sc=S.Scenario("C_confounded", confounding=0.0, demand_sd=0.15), seeds=10),
 }
 DEFAULT_PRIOR = (0.2, 0.9)                      # Meridian's default LogNormal ROI prior
 EXPERIMENT_ERROR = 0.15                         # relative error of the simulated experiment, and sigma of the prior built from it
@@ -64,7 +68,7 @@ def main():
     if group == "main":                         # seed by seed across scenarios, so partial results stay balanced
         jobs = [(n, c, s) for s in range(N_SEEDS) for n, c in SCENARIOS.items()]
     else:
-        jobs = [(n, c, s) for n, c in CHECKS.items() for s in range(c["seeds"])]
+        jobs = [(n, c, s) for n, c in (CHECKS if group == "checks" else POSTHOC).items() for s in range(c["seeds"])]
     for name, cfg, seed in jobs:
         if time.time() - t0 > minutes * 60:
             break
