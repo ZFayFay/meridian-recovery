@@ -11,8 +11,7 @@ def fit(df, n_chains=4, n_adapt=500, n_burnin=500, n_keep=500, seed=0, national=
 
     national=True sums all geos into one series first. roi_prior: dict channel -> (mu, sigma) of a LogNormal prior on ROI.
     """
-    import tensorflow_probability as tfp
-    from meridian import constants
+    from meridian import backend, constants
     from meridian.analysis import analyzer
     from meridian.data import load
     from meridian.model import model, prior_distribution, spec
@@ -31,9 +30,9 @@ def fit(df, n_chains=4, n_adapt=500, n_burnin=500, n_keep=500, seed=0, national=
                                     media_spend_to_channel={f"{c}_spend": c for c in CHANNELS}).load()
     kwargs = {}
     if roi_prior is not None:
-        mu = [roi_prior[c][0] for c in CHANNELS]
-        sd = [roi_prior[c][1] for c in CHANNELS]
-        kwargs["prior"] = prior_distribution.PriorDistribution(roi_m=tfp.distributions.LogNormal(mu, sd, name=constants.ROI_M))
+        mu = np.array([roi_prior[c][0] for c in CHANNELS], dtype=np.float64)
+        sd = np.array([roi_prior[c][1] for c in CHANNELS], dtype=np.float64)
+        kwargs["prior"] = prior_distribution.PriorDistribution(roi_m=backend.tfd.LogNormal(mu, sd, name=constants.ROI_M))
     if knots is not None:
         kwargs["knots"] = knots
     mmm = model.Meridian(input_data=data, model_spec=spec.ModelSpec(**kwargs))
@@ -45,6 +44,13 @@ def fit(df, n_chains=4, n_adapt=500, n_burnin=500, n_keep=500, seed=0, national=
     prior = np.asarray(an.roi(use_posterior=False)).reshape(-1, len(CHANNELS))
     rhat = an.get_rhat()
     out = {"seconds": time.time() - t0, "rhat_max": float(max(np.nanmax(np.asarray(v)) for v in rhat.values())), "channels": {}}
+    try:                                                   # in-sample fit of total revenue (all geos and weeks)
+        acc = an.predictive_accuracy().to_dataframe().reset_index()
+        pick = acc[(acc.metric == "R_Squared") & (acc.geo_granularity == ("national" if national else "geo"))]
+        out["r_squared"] = float(pick.value.iloc[0])
+    except Exception as err:                               # diagnostic only; never stop a fit for it
+        out["r_squared"] = None
+        out["r_squared_error"] = str(err)[:200]
     for m, c in enumerate(CHANNELS):
         d = roi[:, m]
         out["channels"][c] = {"mean": float(d.mean()), "median": float(np.median(d)), "lo90": float(np.percentile(d, 5)), "hi90": float(np.percentile(d, 95)),
