@@ -1,0 +1,67 @@
+{
+ "A_textbook": {
+  "n_datasets": 20,
+  "confounding": 0.0,
+  "demand_sd": 0.0,
+  "corr_media_demand_mean": 0.0,
+  "estimate_over_truth_mean": 0.9306525586514013,
+  "estimate_over_truth_sd_across_datasets": 0.22065706035179633,
+  "by_channel": {
+   "search": 1.043839835625941,
+   "social": 0.8395945018601617,
+   "video": 0.9085233384681013
+  }
+ },
+ "C_shocks_without_confounding": {
+  "n_datasets": 10,
+  "confounding": 0.0,
+  "demand_sd": 0.15,
+  "corr_media_demand_mean": -0.014973128974720501,
+  "estimate_over_truth_mean": 1.1340048695712426,
+  "estimate_over_truth_sd_across_datasets": 0.4853596557314691,
+  "by_channel": {
+   "search": 0.9574346164399724,
+   "social": 1.195215213826253,
+   "video": 1.249364778447503
+  }
+ },
+ "C_very_mild_confounding": {
+  "n_datasets": 10,
+  "confounding": 0.1,
+  "demand_sd": 0.15,
+  "corr_media_demand_mean": 0.04191958571915579,
+  "estimate_over_truth_mean": 3.11191520773638,
+  "estimate_over_truth_sd_across_datasets": 0.539679835870932,
+  "by_channel": {
+   "search": 2.3375377575212495,
+   "social": 3.5129405408577306,
+   "video": 3.4852673248301587
+  }
+ },
+ "C_mild_confounding": {
+  "n_datasets": 10,
+  "confounding": 0.3,
+  "demand_sd": 0.15,
+  "corr_media_demand_mean": 0.15397556958564543,
+  "estimate_over_truth_mean": 5.607699963207196,
+  "estimate_over_truth_sd_across_datasets": 0.49303759634342587,
+  "by_channel": {
+   "search": 4.19743390241544,
+   "social": 6.44308244500291,
+   "video": 6.18258354220324
+  }
+ },
+ "C_confounded": {
+  "n_datasets": 20,
+  "confounding": 1.0,
+  "demand_sd": 0.15,
+  "corr_media_demand_mean": 0.4941394133391829,
+  "estimate_over_truth_mean": 4.814307102064504,
+  "estimate_over_truth_sd_across_datasets": 0.1587099622310929,
+  "by_channel": {
+   "search": 4.722521343848749,
+   "social": 5.573021007155207,
+   "video": 4.147378955189557
+  }
+ }
+}
