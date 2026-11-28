@@ -123,23 +123,57 @@ def fig_geo_national(res):
     plt.close(fig)
 
 
+def fig_dose(res):
+    names = ["A_textbook", "C_shocks_without_confounding", "C_very_mild_confounding", "C_mild_confounding", "C_confounded"]
+    sc = res["scenarios"]
+    if not all(n in sc for n in names) or not (ROOT / "checks" / "ols_benchmark.json").exists():
+        return
+    ols = json.load(open(ROOT / "checks" / "ols_benchmark.json"))
+    labels = ["No hidden\ndemand", "Hidden demand,\nno link", "Very weak\nlink", "Weak\nlink", "Strong\nlink"]
+    fig, ax = plt.subplots(figsize=(10, 6.2))
+    x = np.arange(len(names))
+    w = 0.38
+    mer = [sc[n]["estimate_over_truth_mean"] for n in names]
+    reg = [ols[n]["estimate_over_truth_mean"] for n in names]
+    ax.bar(x - w / 2, mer, width=w - 0.03, color=BLUE, label="Meridian")
+    ax.bar(x + w / 2, reg, width=w - 0.03, color=GREY, label="Plain regression given the true curves")
+    for xs, vals in [(x - w / 2, mer), (x + w / 2, reg)]:
+        for a, v in zip(xs, vals):
+            ax.text(a, v + 0.08, f"{v:.1f}x", ha="center", fontsize=13, fontweight="bold")
+    ax.axhline(1, color=INK, ls="--", lw=1.5)
+    ax.text(len(names) - 0.5, 1.1, "estimate = truth", ha="right", fontsize=12)
+    ax.set_xticks(x)
+    ax.set_xticklabels([f"{l}\n(corr. {sc[n]['corr_media_demand_mean']:.2f})" for l, n in zip(labels, names)], fontsize=11.5)
+    ax.yaxis.set_major_formatter(lambda v, _: f"{v:g}x")
+    ax.set_ylabel("Mean estimated ROI divided by true ROI")
+    ax.set_title("A faint link between media and hidden demand\nwas enough to overstate ROI several times")
+    ax.legend(frameon=False, loc="upper left", fontsize=13)
+    fig.text(0.01, 0.01, "corr.: correlation between local media and the hidden local demand swing in the simulated data.", color=GREY, fontsize=10.5)
+    fig.tight_layout(rect=(0, 0.03, 1, 1))
+    fig.savefig(FIG / "05_confounding_dose.png", dpi=160)
+    plt.close(fig)
+
+
 def fig_cover(res):
     sc = res["scenarios"]
-    if "C_confounded" not in sc:
+    if "C_confounded" not in sc or "A_textbook" not in sc:
         return
-    by = sc["C_confounded"]["by_channel"]["search"]
+    truth = sc["A_textbook"]["by_channel"]["search"]["true_roi"]
+    rows = [(2, truth, "#c9d4e3", "True return I planted for search"),
+            (1, sc["A_textbook"]["by_channel"]["search"]["mean_of_estimates"], "#338ced", "Meridian on clean data"),
+            (0, sc["C_confounded"]["by_channel"]["search"]["mean_of_estimates"], ORANGE, "Meridian when hidden demand moves sales and media")]
     fig = plt.figure(figsize=(16, 9), facecolor="#0e1a2b")
-    ax = fig.add_axes([0.07, 0.16, 0.86, 0.46], facecolor="#0e1a2b")
-    for y, v, c, name in [(1, by["true_roi"], "#338ced", "True return on search"), (0, by["mean_of_estimates"], ORANGE, "What the model reported")]:
-        ax.barh(y, v, color=c, height=0.55)
-        ax.text(v + 0.12, y, f"${v:.2f}", va="center", color="white", fontsize=44, fontweight="bold")
-        ax.text(0, y + 0.42, name, color="white", fontsize=24, va="bottom")
-    ax.set_xlim(0, by["mean_of_estimates"] * 1.3)
-    ax.set_ylim(-0.6, 1.9)
+    ax = fig.add_axes([0.07, 0.12, 0.86, 0.60], facecolor="#0e1a2b")
+    for y, v, c, name in rows:
+        ax.barh(y, v, color=c, height=0.5)
+        ax.text(v + 0.12, y, f"${v:.2f}", va="center", color="white", fontsize=42, fontweight="bold")
+        ax.text(0, y + 0.36, name, color="white", fontsize=23, va="bottom")
+    ax.set_xlim(0, rows[-1][1] * 1.3)
+    ax.set_ylim(-0.5, 2.9)
     ax.axis("off")
-    fig.text(0.07, 0.86, "I gave Google's Meridian data where I knew the answer", color="white", fontsize=40, fontweight="bold")
-    fig.text(0.07, 0.77, "Revenue per dollar of search spend, when demand drives both sales and media", color="#c9d4e3", fontsize=24)
-    fig.text(0.07, 0.06, f"R-squared of that model: {sc['C_confounded']['r_squared_mean']:.2f}", color="#c9d4e3", fontsize=22)
+    fig.text(0.07, 0.87, "I hid a known return in simulated data.", color="white", fontsize=44, fontweight="bold")
+    fig.text(0.07, 0.78, "Then I asked Google's Meridian to find it.", color="white", fontsize=44, fontweight="bold")
+    fig.text(0.07, 0.05, "Revenue per dollar of search spend, average of 20 simulated datasets", color="#c9d4e3", fontsize=20)
     fig.savefig(FIG / "cover.png", dpi=100, facecolor=fig.get_facecolor())
     plt.close(fig)
 
@@ -147,7 +181,7 @@ def fig_cover(res):
 def main():
     FIG.mkdir(exist_ok=True)
     res = json.load(open(ROOT / "results.json"))
-    for f in (fig_coverage, fig_recovery, fig_calibration, fig_geo_national, fig_cover):
+    for f in (fig_coverage, fig_recovery, fig_calibration, fig_geo_national, fig_dose, fig_cover):
         f(res)
     print("figures written")
 
