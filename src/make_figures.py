@@ -46,9 +46,9 @@ def fig_coverage(res):
     ax.set_ylabel("90% intervals that contain the true ROI")
     ax.set_title("How often Meridian's 90% interval\ncontained the true ROI")
     n = res["scenarios"][names[0]]["n_datasets"]
-    fig.text(0.01, 0.01, f"{n} simulated datasets per scenario, 3 channels each. Lines: 95% bootstrap interval over datasets. Orange: interval misses 90%.",
-             color=GREY, fontsize=10.5)
-    fig.tight_layout(rect=(0, 0.03, 1, 1))
+    fig.text(0.01, 0.01, f"{n} simulated datasets per scenario. Lines: 95% bootstrap interval. Orange: interval misses 90%.",
+             color=GREY, fontsize=12)
+    fig.tight_layout(rect=(0, 0.04, 1, 1))
     fig.savefig(FIG / "01_coverage.png", dpi=160)
     plt.close(fig)
 
@@ -60,7 +60,7 @@ def fig_recovery(res):
     rng = np.random.default_rng(0)
     for i, n in enumerate(names):
         for j, ch in enumerate(CHANNELS):
-            r = [f["channels"][ch]["mean"] / f["truth"]["roi"][ch] for f in load(n)]
+            r = [f["channels"][ch]["median"] / f["truth"]["roi"][ch] for f in load(n)]
             x = i + (j - 1) * 0.24 + rng.uniform(-0.06, 0.06, len(r))
             ax.scatter(x, r, s=42, color=[BLUE, ORANGE, GREY][j], alpha=0.75, edgecolor="white", lw=0.6, label=ch.capitalize() if i == 0 else None)
     ax.axhline(1, color=INK, ls="--", lw=1.5)
@@ -91,13 +91,14 @@ def fig_calibration(res):
         for x, v in zip(xs, vals):
             ax.text(x, v + 0.08, f"{v:.1f}x", ha="center", fontsize=15, fontweight="bold")
     ax.axhline(1, color=INK, ls="--", lw=1.5)
-    ax.text(2.5, 1.08, "estimate = truth", ha="right", fontsize=13)
+    ax.text(2.45, 1.08, "estimate = truth", ha="right", fontsize=13)
+    ax.set_ylim(0, 7.6)
     ax.set_xticks(range(3))
     ax.set_xticklabels([c.capitalize() for c in CHANNELS])
     ax.yaxis.set_major_formatter(lambda v, _: f"{v:g}x")
     ax.set_ylabel("Mean estimated ROI divided by true ROI")
-    ax.set_title("An experiment on search fixed search,\nand left the other channels as they were")
-    ax.legend(frameon=False, loc="upper right", fontsize=13)
+    ax.set_title("An experiment-based prior on search\nhelped search and hurt the other two")
+    ax.legend(frameon=False, loc="upper left", fontsize=13)
     fig.tight_layout()
     fig.savefig(FIG / "03_calibration.png", dpi=160)
     plt.close(fig)
@@ -116,7 +117,7 @@ def fig_geo_national(res):
     ax.set_xticklabels(["20 regions", "Same data summed\nto one national series"])
     ax.yaxis.set_major_formatter(lambda v, _: f"{v:.0f}%")
     ax.set_ylabel("Typical error of the ROI estimate\n(median absolute error, % of truth)")
-    ax.set_title("The same data, with and without regions")
+    ax.set_title("Meridian's national default did far worse\nthan the regional fit on the same data")
     fig.text(0.01, 0.01, f"{cmp_['n_datasets']} datasets fitted both ways.", color=GREY, fontsize=11)
     fig.tight_layout(rect=(0, 0.03, 1, 1))
     fig.savefig(FIG / "04_geo_vs_national.png", dpi=160)
@@ -139,8 +140,8 @@ def fig_dose(res):
     ax.bar(x + w / 2, reg, width=w - 0.03, color=GREY, label="Plain regression given the true curves")
     for xs, vals in [(x - w / 2, mer), (x + w / 2, reg)]:
         for a, v in zip(xs, vals):
-            ax.text(a, v + 0.08, f"{v:.1f}x", ha="center", fontsize=13, fontweight="bold")
-    ax.axhline(1, color=INK, ls="--", lw=1.5)
+            ax.text(a, v + 0.12, f"{v:.1f}x", ha="center", fontsize=13, fontweight="bold")
+    ax.axhline(1, color=INK, ls="--", lw=1.2, zorder=0)
     ax.text(len(names) - 0.5, 1.1, "estimate = truth", ha="right", fontsize=12)
     ax.set_xticks(x)
     ax.set_xticklabels([f"{l}\n(corr. {sc[n]['corr_media_demand_mean']:.2f})" for l, n in zip(labels, names)], fontsize=11.5)
@@ -148,8 +149,8 @@ def fig_dose(res):
     ax.set_ylabel("Mean estimated ROI divided by true ROI")
     ax.set_title("A faint link between media and hidden demand\nwas enough to overstate ROI several times")
     ax.legend(frameon=False, loc="upper left", fontsize=13)
-    fig.text(0.01, 0.01, "corr.: correlation between local media and the hidden local demand swing in the simulated data.", color=GREY, fontsize=10.5)
-    fig.tight_layout(rect=(0, 0.03, 1, 1))
+    fig.text(0.01, 0.01, "corr.: raw correlation of local media with hidden demand. The three middle scenarios and\nthe regression were added after the main results (not pre-registered).", color=GREY, fontsize=12)
+    fig.tight_layout(rect=(0, 0.07, 1, 1))
     fig.savefig(FIG / "05_confounding_dose.png", dpi=160)
     plt.close(fig)
 
@@ -160,8 +161,8 @@ def fig_cover(res):
         return
     truth = sc["A_textbook"]["by_channel"]["search"]["true_roi"]
     rows = [(2, truth, "#c9d4e3", "True return I planted for search"),
-            (1, sc["A_textbook"]["by_channel"]["search"]["mean_of_estimates"], "#338ced", "Meridian on clean data"),
-            (0, sc["C_confounded"]["by_channel"]["search"]["mean_of_estimates"], ORANGE, "Meridian when hidden demand moves sales and media")]
+            (1, sc["A_textbook"]["by_channel"]["search"]["median_of_estimates"], "#338ced", "Meridian on clean data"),
+            (0, sc["C_confounded"]["by_channel"]["search"]["median_of_estimates"], ORANGE, "Meridian when hidden demand moves sales and media")]
     fig = plt.figure(figsize=(16, 9), facecolor="#0e1a2b")
     ax = fig.add_axes([0.07, 0.12, 0.86, 0.60], facecolor="#0e1a2b")
     for y, v, c, name in rows:
@@ -173,7 +174,7 @@ def fig_cover(res):
     ax.axis("off")
     fig.text(0.07, 0.87, "I hid a known return in simulated data.", color="white", fontsize=44, fontweight="bold")
     fig.text(0.07, 0.78, "Then I asked Google's Meridian to find it.", color="white", fontsize=44, fontweight="bold")
-    fig.text(0.07, 0.05, "Revenue per dollar of search spend, average of 20 simulated datasets", color="#c9d4e3", fontsize=20)
+    fig.text(0.07, 0.05, "Revenue per dollar of search spend, median of 20 simulated datasets", color="#c9d4e3", fontsize=20)
     fig.savefig(FIG / "cover.png", dpi=100, facecolor=fig.get_facecolor())
     plt.close(fig)
 

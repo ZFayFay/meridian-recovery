@@ -6,7 +6,7 @@ import numpy as np
 from simulate import CHANNELS
 
 
-def fit(df, n_chains=4, n_adapt=500, n_burnin=500, n_keep=500, seed=0, national=False, roi_prior=None, knots=None):
+def fit(df, n_chains=4, n_adapt=500, n_burnin=500, n_keep=500, seed=0, national=False, roi_prior=None, knots=None, media_effects_dist=None):
     """Returns per channel: posterior mean, median, 90% credible interval, plus R-hat and seconds.
 
     national=True sums all geos into one series first. roi_prior: dict channel -> (mu, sigma) of a LogNormal prior on ROI.
@@ -35,6 +35,8 @@ def fit(df, n_chains=4, n_adapt=500, n_burnin=500, n_keep=500, seed=0, national=
         kwargs["prior"] = prior_distribution.PriorDistribution(roi_m=backend.tfd.LogNormal(mu, sd, name=constants.ROI_M))
     if knots is not None:
         kwargs["knots"] = knots
+    if media_effects_dist is not None:           # Meridian's default is log-normal, so every region's media effect is positive
+        kwargs["media_effects_dist"] = media_effects_dist
     mmm = model.Meridian(input_data=data, model_spec=spec.ModelSpec(**kwargs))
     t0 = time.time()
     mmm.sample_prior(500, seed=seed)

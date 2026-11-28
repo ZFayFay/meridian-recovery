@@ -35,6 +35,11 @@ POSTHOC = {                                     # added after seeing the main re
     "C_mild_confounding": dict(sc=S.Scenario("C_confounded", confounding=0.3, demand_sd=0.15), seeds=10),
     "C_shocks_without_confounding": dict(sc=S.Scenario("C_confounded", confounding=0.0, demand_sd=0.15), seeds=10),
     "C_very_mild_confounding": dict(sc=S.Scenario("C_confounded", confounding=0.1, demand_sd=0.15), seeds=10),
+    # after the final review
+    "D_national_13_knots": dict(sc=S.Scenario("A_textbook"), national=True, seeds=20, mcmc=dict(knots=13)),
+    "D_national_26_knots": dict(sc=S.Scenario("A_textbook"), national=True, seeds=20, mcmc=dict(knots=26)),
+    "A_long_sampling_high_rhat": dict(sc=S.Scenario("A_textbook"), seed_list=[8, 9, 10, 13, 16], mcmc=dict(n_adapt=1000, n_burnin=1000, n_keep=1000)),
+    "C_shocks_normal_effects": dict(sc=S.Scenario("C_confounded", confounding=0.0, demand_sd=0.15), seeds=10, mcmc=dict(media_effects_dist="normal")),
 }
 DEFAULT_PRIOR = (0.2, 0.9)                      # Meridian's default LogNormal ROI prior
 EXPERIMENT_ERROR = 0.15                         # relative error of the simulated experiment, and sigma of the prior built from it
@@ -69,7 +74,7 @@ def main():
     if group == "main":                         # seed by seed across scenarios, so partial results stay balanced
         jobs = [(n, c, s) for s in range(N_SEEDS) for n, c in SCENARIOS.items()]
     else:
-        jobs = [(n, c, s) for n, c in (CHECKS if group == "checks" else POSTHOC).items() for s in range(c["seeds"])]
+        jobs = [(n, c, s) for n, c in (CHECKS if group == "checks" else POSTHOC).items() for s in c.get("seed_list", range(c.get("seeds", 0)))]
     for name, cfg, seed in jobs:
         if time.time() - t0 > minutes * 60:
             break

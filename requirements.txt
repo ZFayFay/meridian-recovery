@@ -1,12 +1,12 @@
+# Python 3.13
 google-meridian==2.2.2
 tensorflow==2.21.0
-jax==0.12.1
 numpy==2.3.5
 pandas==2.3.3
 scipy==1.18.1
 matplotlib==3.10.9
-nbformat
-nbconvert
-ipykernel
-markdown
-pytest
+# for the notebook and the tests
+nbformat==5.11.1
+nbconvert==7.17.2
+ipykernel==7.4.0
+pytest==9.1.1

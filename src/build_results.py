@@ -119,7 +119,7 @@ def main():
     # each extra scenario against scenario A or C refit on the same seeds
     same_seeds = {}
     for name in sc:
-        base = "A_textbook" if name.startswith("A_") else "C_confounded" if name.startswith("C_") else None
+        base = "A_textbook" if name.startswith("A_") else "C_confounded" if name.startswith("C_") else "D_national" if name.startswith("D_") else None
         if base is None or name in (base,) or base not in sc:
             continue
         keep = [seeds[base].index(x) for x in seeds[name] if x in seeds[base]]
@@ -129,7 +129,15 @@ def main():
                             "baseline_estimate_over_truth_mean": float((tb["median"][keep] / tb["truth"][keep]).mean()),
                             "mean_abs_change_in_estimate": float(np.mean(np.abs(tabs[name]["median"] / tb["median"][keep] - 1))) if len(keep) == len(seeds[name]) else None}
     res = {"bootstrap": {"seed": SEED, "draws": N_BOOT, "unit": "dataset"}, "hypotheses": h, "scenarios": sc, "comparisons": comparisons,
-           "same_seed_baselines": same_seeds, "compute_core_hours": float(sum(v["seconds_mean"] * v["n_datasets"] for v in sc.values()) / 3600)}
+           "same_seed_baselines": same_seeds, "compute_hours_wall_clock": float(sum(v["seconds_mean"] * v["n_datasets"] for v in sc.values()) / 3600)}
+    if "E_calibrated" in sc:                    # how far the simulated experiment landed from the true ROI of search
+        miss = [abs(f["experiment"]["estimate"] / f["truth"]["roi"]["search"] - 1) for f in load("E_calibrated")]
+        res["experiment_in_E"] = {"largest_miss": float(max(miss)), "datasets_missing_by_more_than_15pct": int(sum(m > 0.15 for m in miss)), "n_datasets": len(miss)}
+    main5 = ["A_textbook", "B_far_from_prior", "C_confounded", "D_national", "E_calibrated"]
+    if all(k in sc for k in main5):
+        res["main_fits_with_rhat_above_1.2"] = {"k": int(sum(sc[k]["fits_with_rhat_above_1.2"] for k in main5)), "n": int(sum(sc[k]["n_datasets"] for k in main5))}
+    if "A_textbook" in sc:
+        res["A_seeds_with_rhat_above_1.2"] = [f["seed"] for f in load("A_textbook") if f["rhat_max"] > 1.2]
     json.dump(res, open(ROOT / "results.json", "w"), indent=1)
     for k, v in h.items():
         print(k, "PASS" if v["pass"] else "FAIL", "|", v["rule"])

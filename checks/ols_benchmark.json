@@ -10,7 +10,14 @@
    "search": 1.043839835625941,
    "social": 0.8395945018601617,
    "video": 0.9085233384681013
-  }
+  },
+  "effect_sd_share_of_baseline": {
+   "search": 0.01246800625763207,
+   "social": 0.006873746170994311,
+   "video": 0.006213059623993702
+  },
+  "r2_no_media": 0.9831542866187292,
+  "r2_region_mean_only": 0.956332878390884
  },
  "C_shocks_without_confounding": {
   "n_datasets": 10,
@@ -23,7 +30,20 @@
    "search": 0.9574346164399724,
    "social": 1.195215213826253,
    "video": 1.249364778447503
-  }
+  },
+  "effect_sd_share_of_baseline": {
+   "search": 0.012218991448077265,
+   "social": 0.007156757050208578,
+   "video": 0.006225145700475275
+  },
+  "r2_no_media": 0.950461106747259,
+  "r2_region_mean_only": 0.9178777882759543,
+  "corr_within_region_and_week": {
+   "search": -0.003425835105734022,
+   "social": -0.0004840204833374339,
+   "video": 0.008241884604672615
+  },
+  "corr_within_region_and_week_mean": 0.001444009671867053
  },
  "C_very_mild_confounding": {
   "n_datasets": 10,
@@ -36,7 +56,20 @@
    "search": 2.3375377575212495,
    "social": 3.5129405408577306,
    "video": 3.4852673248301587
-  }
+  },
+  "effect_sd_share_of_baseline": {
+   "search": 0.012304285837616797,
+   "social": 0.007193337813079163,
+   "video": 0.0062430994640522925
+  },
+  "r2_no_media": 0.9493587454659508,
+  "r2_region_mean_only": 0.9165853853265302,
+  "corr_within_region_and_week": {
+   "search": 0.11603483103946763,
+   "social": 0.10603823819557927,
+   "video": 0.09881039222045784
+  },
+  "corr_within_region_and_week_mean": 0.10696115381850158
  },
  "C_mild_confounding": {
   "n_datasets": 10,
@@ -49,7 +82,20 @@
    "search": 4.19743390241544,
    "social": 6.44308244500291,
    "video": 6.18258354220324
-  }
+  },
+  "effect_sd_share_of_baseline": {
+   "search": 0.012959888666661302,
+   "social": 0.007501177920250309,
+   "video": 0.006487987474375334
+  },
+  "r2_no_media": 0.9471012841655199,
+  "r2_region_mean_only": 0.9139431421805417,
+  "corr_within_region_and_week": {
+   "search": 0.3354696290363594,
+   "social": 0.30072221832733087,
+   "video": 0.26513320418682107
+  },
+  "corr_within_region_and_week_mean": 0.30044168385017045
  },
  "C_confounded": {
   "n_datasets": 20,
@@ -62,6 +108,45 @@
    "search": 4.722521343848749,
    "social": 5.573021007155207,
    "video": 4.147378955189557
+  },
+  "effect_sd_share_of_baseline": {
+   "search": 0.018994049537428174,
+   "social": 0.010231717391007871,
+   "video": 0.00883806458605005
+  },
+  "r2_no_media": 0.9403933018019158,
+  "r2_region_mean_only": 0.9087211077829961,
+  "corr_within_region_and_week": {
+   "search": 0.758541239353965,
+   "social": 0.6780133657027483,
+   "video": 0.5814027907574717
+  },
+  "corr_within_region_and_week_mean": 0.672652465271395
+ },
+ "yardstick_on_300_clean_datasets": {
+  "by_channel": {
+   "search": 1.036278377256879,
+   "social": 1.0030529705496949,
+   "video": 0.9801140232814559
+  },
+  "standard_error_of_the_20_dataset_mean": 0.04318937016728125
+ },
+ "national_scenario_A": {
+  "n_datasets": 20,
+  "corr_of_media_with_the_season": {
+   "search": 0.6353680954886658,
+   "social": 0.04372250963752647,
+   "video": -0.3770198854198299
+  },
+  "estimate_over_truth_no_time_terms": {
+   "search": 3.8712190237752124,
+   "social": 1.114121855006109,
+   "video": -0.6763150177869106
+  },
+  "estimate_over_truth_with_seasonal_terms": {
+   "search": 0.9530759646441387,
+   "social": 1.0719816219460874,
+   "video": 1.0223494347300122
   }
  }
 }

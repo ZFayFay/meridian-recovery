@@ -2,7 +2,7 @@
 
 The data follow the same kind of model Meridian fits: media carries over in time (geometric adstock), saturates (Hill curve),
 and adds to a baseline made of a geo level, a national time pattern, one control variable and noise.
-The true ROI of a channel is computed by brute force: revenue with the channel minus revenue with that channel set to zero, over its spend.
+The true ROI of a channel equals revenue with the channel minus revenue with that channel set to zero, over its spend (media effects are additive; tests/test_all.py checks it).
 """
 from dataclasses import dataclass, field
 
@@ -40,7 +40,7 @@ def hill(x, ec, slope=1.0):
     return x**slope / (x**slope + ec**slope)
 
 
-def simulate(sc: Scenario, seed: int):
+def simulate(sc, seed, arrays=False):
     """Returns (long DataFrame for Meridian, dict of truth)."""
     rng = np.random.default_rng(seed)
     G, T, M = sc.n_geos, sc.n_weeks, len(CHANNELS)
@@ -91,4 +91,6 @@ def simulate(sc: Scenario, seed: int):
              "media_share_of_revenue": float((incremental.sum(axis=2) * pop[:, None]).sum() / revenue.sum()),
              "corr_media_demand": {c: float(np.corrcoef(np.log(media[:, :, m][media[:, :, m] > 0]), demand[media[:, :, m] > 0])[0, 1]) if sc.demand_sd > 0 else 0.0
                                    for m, c in enumerate(CHANNELS)}}
+    if arrays:                                   # extra arrays for the yardstick script; the random draws are the same either way
+        truth = dict(truth, _demand=demand, _incremental=incremental, _baseline=baseline)
     return pd.DataFrame(rows), truth
