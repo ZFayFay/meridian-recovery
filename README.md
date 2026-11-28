@@ -101,8 +101,8 @@ What I read from this table:
 |---|---|---|---|---|
 | A with 5 geos | 10 | 97% [90%, 100%] (A on the same datasets: 90%) | 26% (A: 32%) | 2 |
 | A with 52 weeks | 10 | 97% [90%, 100%] (A on the same datasets: 90%) | 35% (A: 32%) | 0 |
-| A with 30% noise | 1 | 67% [67%, 67%] (A on the same datasets: 67%) | 8% (A: 33%) | 1 |
-| A with twice the sampling | not run | | | |
+| A with 30% noise | 10 | 93% [83%, 100%] (A on the same datasets: 90%) | 23% (A: 32%) | 2 |
+| A with twice the sampling | 5 | 80% [67%, 93%] (A on the same datasets: 80%) | 21% (A: 20%) | 0 |
 
 Less data made the intervals wider and kept them honest. **Convergence.** R-hat is a convergence check; Meridian's health checks treat a model as likely converged when every R-hat is below 1.2.
 
@@ -114,7 +114,7 @@ Less data made the intervals wider and kept them honest. **Convergence.** R-hat 
 | D | 0/20 | 1.03 | 45% | same |
 | E | 0/20 | 1.19 | 0% | same |
 
-No fit is dropped from any table. The longer-sampling refits have not run yet.
+No fit is dropped from any table. Refitting 5 datasets of A with twice the sampling moved the ROI estimates by 2% on average; coverage was 80% against 80% for the same datasets with the standard sampling, and 0 of the 5 long fits still had an R-hat above 1.2.
 
 ## What Meridian does well
 
@@ -150,7 +150,7 @@ python -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python -m pytest -q tests
 ```
 
-All fits together took about 8 hours on a 2-core machine. The raw output of every fit is in `checks/raw/`, so everything after the fits reruns in seconds. `analysis.ipynb` shows the same results with the charts and only reads the result files.
+All fits together took about 9 hours on a 2-core machine. The raw output of every fit is in `checks/raw/`, so everything after the fits reruns in seconds. `analysis.ipynb` shows the same results with the charts and only reads the result files.
 
 ## Deviations from the pre-registration
 

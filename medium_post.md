@@ -12,7 +12,7 @@ A marketing mix model, or MMM, is a regression of sales on media, with two adjus
 
 The idea that sets it apart is that it is Bayesian. Before seeing the data it holds a prior, a range of plausible ROIs for each channel. After seeing the data it reports a posterior, an updated range. Its 90% credible interval is supposed to contain the true ROI nine times in ten. Google also recommends data by region over national data, and suggests setting the prior from an experiment when you have one, a step usually called calibration.
 
-I have built these models for a living, and the question I could never answer for a client was whether the interval deserved its name.
+I have built marketing mix models at work, and whether that interval deserves its name is the question I wanted to test.
 
 ## The setup
 
@@ -56,7 +56,7 @@ A simulation can show that a method fails under a stated condition, and it canno
 
 ## What I take from it
 
-Meridian's uncertainty is honest about what it can see. I would trust its intervals on a channel that varies across regions for reasons unrelated to demand, and I would stop reading R-squared as evidence of anything causal. Google's documentation says the causal reading holds only if every confounder is measured and included, and that no test can check this from the data. My numbers put a price on ignoring that sentence. My opinion is that one experiment on one channel is not a calibration, and that the budget is better spent rotating experiments across channels.
+Meridian's uncertainty is honest about what it can see. I would trust its intervals on a channel that varies across regions for reasons unrelated to demand, and I would stop reading R-squared as evidence of anything causal. Google's documentation says the causal reading holds only if every confounder is measured and included, and that no test can check this from the data. My numbers put a price on ignoring that sentence. My opinion is that a single experiment on one channel is too little to calibrate a model like this, and I would rotate experiments across channels before trusting the rest.
 
 You can run this check on your own model. Take your real media data, build sales from it with ROIs you choose, add a local demand swing that leans on media, and fit your model. If it returns your ROIs, good. If it returns four times your ROIs with a fine fit, you have learned what your dashboard can hide.
 
