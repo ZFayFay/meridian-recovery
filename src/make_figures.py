@@ -91,7 +91,7 @@ def fig_calibration(res):
         for x, v in zip(xs, vals):
             ax.text(x, v + 0.08, f"{v:.1f}x", ha="center", fontsize=15, fontweight="bold")
     ax.axhline(1, color=INK, ls="--", lw=1.5)
-    ax.text(2.45, 1.08, "estimate = truth", ha="right", fontsize=13)
+    ax.text(-0.45, 1.08, "estimate = truth", ha="left", fontsize=13, bbox=dict(facecolor="white", edgecolor="none", pad=1.5))
     ax.set_ylim(0, 7.6)
     ax.set_xticks(range(3))
     ax.set_xticklabels([c.capitalize() for c in CHANNELS])
@@ -105,21 +105,23 @@ def fig_calibration(res):
 
 
 def fig_geo_national(res):
-    cmp_ = res["comparisons"].get("geo_A_vs_national_D")
-    if not cmp_:
+    sc = res["scenarios"]
+    names = [("A_textbook", "20 regions", BLUE), ("D_national", "National,\nMeridian's default (1 knot)", ORANGE), ("D_national_13_knots", "National, 13 knots\n(added after the results)", GREY)]
+    if not all(n in sc for n, _, _ in names):
         return
     fig, ax = plt.subplots(figsize=(10, 6.2))
-    vals = [100 * cmp_["median_abs_rel_err_first"], 100 * cmp_["median_abs_rel_err_second"]]
-    ax.bar([0, 1], vals, color=[BLUE, ORANGE], width=0.55)
-    for x, v in zip([0, 1], vals):
+    for x, (n, label, color) in enumerate(names):
+        v = 100 * sc[n]["median_abs_rel_err"]["value"]
+        ax.bar(x, v, color=color, width=0.55)
         ax.text(x, v + 1, f"{v:.0f}%", ha="center", fontsize=20, fontweight="bold")
-    ax.set_xticks([0, 1])
-    ax.set_xticklabels(["20 regions", "Same data summed\nto one national series"])
+    ax.set_xticks(range(len(names)))
+    ax.set_xticklabels([label for _, label, _ in names], fontsize=13)
     ax.yaxis.set_major_formatter(lambda v, _: f"{v:.0f}%")
     ax.set_ylabel("Typical error of the ROI estimate\n(median absolute error, % of truth)")
-    ax.set_title("Meridian's national default did far worse\nthan the regional fit on the same data")
-    fig.text(0.01, 0.01, f"{cmp_['n_datasets']} datasets fitted both ways.", color=GREY, fontsize=11)
-    fig.tight_layout(rect=(0, 0.03, 1, 1))
+    ax.set_ylim(0, 82)
+    ax.set_title("The national default missed the season.\nWith knots it matched the regional fit")
+    fig.text(0.01, 0.01, f"{sc['A_textbook']['n_datasets']} simulated datasets, the same for all three fits.", color=GREY, fontsize=12)
+    fig.tight_layout(rect=(0, 0.04, 1, 1))
     fig.savefig(FIG / "04_geo_vs_national.png", dpi=160)
     plt.close(fig)
 
@@ -142,7 +144,8 @@ def fig_dose(res):
         for a, v in zip(xs, vals):
             ax.text(a, v + 0.12, f"{v:.1f}x", ha="center", fontsize=13, fontweight="bold")
     ax.axhline(1, color=INK, ls="--", lw=1.2, zorder=0)
-    ax.text(len(names) - 0.5, 1.1, "estimate = truth", ha="right", fontsize=12)
+    ax.set_xlim(-0.6, len(names) - 0.4)
+    ax.text(len(names) - 0.42, 1.12, "truth", ha="right", fontsize=12)
     ax.set_xticks(x)
     ax.set_xticklabels([f"{l}\n(corr. {sc[n]['corr_media_demand_mean']:.2f})" for l, n in zip(labels, names)], fontsize=11.5)
     ax.yaxis.set_major_formatter(lambda v, _: f"{v:g}x")

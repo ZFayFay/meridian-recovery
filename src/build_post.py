@@ -54,7 +54,7 @@ I have built marketing mix models at work, and whether that interval deserves it
 
 Everything here is simulated, and no real advertiser data is involved. Each dataset has 20 regions and 104 weeks. Search has a true ROI of {A['by_channel']['search']['true_roi']:.0f}, social {A['by_channel']['social']['true_roi']:.0f} and video {A['by_channel']['video']['true_roi']:.1f}. The simulator uses the same family of curves Meridian assumes, which is the friendliest test I could give it.
 
-I ran five scenarios with {n} datasets each. The first is clean. The second moves the true ROIs far from Meridian's default prior. The third adds a local demand swing the model never sees, worth 15% of the sales a region would make with no advertising, that also pushes local media up, as when a retailer spends more where business is already good. The fourth sums the clean data into one national series. The fifth gives the third scenario an experiment-based prior on search. I used Meridian's defaults, with less sampling than Google's examples because of my compute.
+I ran five scenarios with {n} datasets each. The first is clean. The second moves the true ROIs far from Meridian's default prior. The third adds a local demand swing the model never sees, worth 15% of the sales a region would make with no advertising, that also pushes local media up, as when a retailer spends more where business is already good. The fourth sums the clean data into one national series. The fifth gives the third scenario an experiment-based prior on search. I used Meridian's defaults, with fewer sampling steps than Google's examples because of my compute.
 
 ## What happened on clean data
 
@@ -62,7 +62,9 @@ Meridian's 90% intervals contained the true ROI in {pc(A['coverage']['value'])} 
 
 ![coverage](figures/01_coverage.png)
 
-Summed to one national series and fitted with Meridian's national default, the same data gave a typical error of {pc(gd['median_abs_rel_err_second'])} against {pc(gd['median_abs_rel_err_first'])}, and search came out at {X(ratio(D, 'search'))} its true return. My rule that regions beat national data passed. A second-pass review of my draft showed why: the national default has no seasonal term, and my search spend follows the season. When I gave the national model a seasonal term, its typical error fell to {pc(K13['median_abs_rel_err']['value'])}, as good as the regional fit. The rule passed and my reading of it was wrong.
+Summed to one national series and fitted with Meridian's national default, the same data gave a typical error of {pc(gd['median_abs_rel_err_second'])} against {pc(gd['median_abs_rel_err_first'])}, and search came out at {X(ratio(D, 'search'))} its true return. My rule that regions beat national data passed. A second look at my draft showed why: the national default has no seasonal term, and my search spend follows the season. I then ran a fit that was not in my plan and let the national baseline move over time. Its typical error fell to {pc(K13['median_abs_rel_err']['value'])}, as good as the regional fit. The rule passed and my reading of it was wrong.
+
+![national](figures/04_geo_vs_national.png)
 
 When the truth sat far from the prior, the share of intervals holding the truth fell to {pc(B['coverage']['value'])}, which passed my rule at its very edge. The weak channel, with a true ROI of {bv['true_roi']:.2f}, came out at {bv['median_of_estimates']:.2f}, and the strong one, at {bs['true_roi']:.0f}, came out at {bs['median_of_estimates']:.1f}. Both were pulled toward the default prior, which centers near 1.2.
 
@@ -78,11 +80,11 @@ Then I weakened the link between media and hidden demand. At a raw correlation o
 
 ![dose](figures/05_confounding_dose.png)
 
-One result does belong to Meridian's defaults. With demand swings that had no link to media at all, the regression stayed close to the truth and Meridian overstated ROI {X(NL['estimate_over_truth_mean'])}. By default Meridian gives each region its own media effect and only lets it be positive, so a region's lucky weeks can be credited to media and its unlucky weeks cannot be charged to it. When I let regional effects take either sign, the overstatement fell to {X(NN['estimate_over_truth_mean'])}.
+One result does belong to Meridian's defaults. With demand swings that had no link to media at all, the regression stayed close to the truth and Meridian overstated ROI {X(NL['estimate_over_truth_mean'])}. By default Meridian gives each region its own media effect and only lets it be positive, so a region's lucky weeks can be credited to media and its unlucky weeks cannot be charged to it. When I let regional effects take either sign, on the same {NN['n_datasets']} datasets, the average overstatement fell to {X(NN['estimate_over_truth_mean'])}, with search now at {X(ratio(NN, 'search'))}. That points to the positive-only setting as the main cause.
 
 ## Calibrating with an experiment
 
-In the fifth scenario I gave search a prior centered on a simulated experiment that measured its ROI with a 15% standard error. Search improved from {X(ratio(C, 'search'))} to {X(ratio(Ecal, 'search'))} of the truth, and still no interval contained it. The confounded data outweighed the prior: 2,080 observations against one prior with a 15% spread. The sales search could no longer claim moved to the other channels: social went from {X(ratio(C, 'social'))} to {X(ratio(Ecal, 'social'))} and video from {X(ratio(C, 'video'))} to {X(ratio(Ecal, 'video'))}. Meridian ranked the three channels correctly in {pc(Ecal['ranking']['full_order_correct'])} of calibrated datasets, down from {pc(C['ranking']['full_order_correct'])}.
+In the fifth scenario I gave search a prior centered on a simulated experiment that measured its ROI with a typical error of 15%. Search improved from {X(ratio(C, 'search'))} to {X(ratio(Ecal, 'search'))} of the truth, and still no interval contained it. The data, with the hidden swing still in it, outweighed the prior: 2,080 observations against one prior with a 15% spread. The sales search could no longer claim moved to the other channels: social went from {X(ratio(C, 'social'))} to {X(ratio(Ecal, 'social'))} and video from {X(ratio(C, 'video'))} to {X(ratio(Ecal, 'video'))}. Meridian ranked the three channels correctly in {pc(Ecal['ranking']['full_order_correct'])} of calibrated datasets, down from {pc(C['ranking']['full_order_correct'])}.
 
 ![calibration](figures/03_calibration.png)
 
@@ -92,7 +94,7 @@ A simulation only shows that a method fails under a stated condition. My hidden 
 
 ## What I take from it
 
-Meridian's intervals held up when nothing was hidden from it, and its R-squared said nothing about whether the ROI was right. Google's documentation says the causal reading holds only if every confounder, meaning anything that moves both media and sales, is measured and included, and that no test can check this from the data. In my simulation, ignoring that cost a {X(C['estimate_over_truth_mean'])} error. My opinion is that an experiment-based prior cannot rescue a confounded model, since even the channel I calibrated stayed {X(ratio(Ecal, 'search'))} too high. I would use experiments to check the model's answers channel by channel before trusting any of them.
+Meridian's intervals held up when nothing was hidden from it, and its R-squared said nothing about whether the ROI was right. Google's documentation says the causal reading holds if every confounder, meaning anything that moves both media and sales, is measured and included, and that no test can check this from the data. In my simulation, ignoring that cost a {X(C['estimate_over_truth_mean'])} error. My opinion is that an experiment-based prior on one channel will not rescue a confounded model. The channel I calibrated still came out at {X(ratio(Ecal, 'search'))} its true return. I would use experiments to check the model's answers channel by channel before trusting any of them.
 
 You can run this check on your own model. Take your real media data, build sales from it with ROIs you choose, add a local demand swing that leans on media, and fit your model. Then compare what comes back with what you planted.
 

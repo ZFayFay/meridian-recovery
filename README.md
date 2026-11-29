@@ -6,7 +6,7 @@
 
 ## Answer in three lines
 
-- On well-behaved data Meridian did what it says: its 90% intervals contained the true ROI in 92% [85%, 97%] of cases, with no clear bias (mean relative error -4% [-12%, 5%]), and the regional fit beat the default national fit (typical error 25% against 71%). That last gap came from the national default having no seasonal term: with 13 knots the national fit did as well as the regional one (22%).
+- On well-behaved data Meridian did what it says: its 90% intervals contained the true ROI in 92% [85%, 97%] of cases, with no clear bias (mean relative error -4% [-12%, 5%]), and the regional fit beat the default national fit (typical error 25% against 71%). That last gap came from the national default having no seasonal term: with 13 knots (a post-hoc refit) the national fit did as well as the regional one (22%).
 - When a hidden local demand swing moved both sales and media, Meridian overstated ROI 4.7x on average, its intervals contained the truth in 0 of 60 cases, and its fit looked excellent (R-squared 0.97). A plain regression that was handed the true response curves was just as wrong (4.8x), so the information is missing from the data and the fault is not Meridian's.
 - Setting the search prior from an experiment brought search from 4.1x to 2.7x of the truth, still outside every interval, and made the other two channels worse.
 
@@ -59,7 +59,7 @@ My written expectations were right on H1, H2, H4 and H5, wrong on H3 (I expected
 
   The national fit overstates search 4.4x, with intervals that never contain the truth, and its R-squared is 0.57 against 0.98 for the geo fit. The cause is my design meeting a default. Meridian's national default has one knot, which means no time effect, and my simulator puts search in phase with the sales season (correlation 0.64 on the national series; social 0.04, video -0.38). The national fit hands the season to search. A national regression with the true curves and no time terms does the same (search 3.87x, social 1.11x, video -0.68x), and with seasonal terms it recovers all three ROIs (search 0.95x, social 1.07x, video 1.02x).
 
-  After a second-pass review of the draft I refitted the national model with knots (post-hoc; Google's knot guidance says to start a national model at one knot and add knots to capture seasonality, which I had not done):
+  After a second-pass review of the draft I refitted the national model with knots (post-hoc; Google's knot guidance says to start a national model at the default of one knot and increase from there, which I had not done):
 
   | National fit | Datasets | Estimate / truth (search, social, video) | Coverage | Median absolute error | R-squared |
   |---|---|---|---|---|---|
@@ -115,7 +115,7 @@ What I read from this table:
 | A with 30% noise | 10 | 93% [83%, 100%] (A on the same datasets: 90%) | -14% [-24%, -4%] | 23% (A: 32%) | 2 |
 | A with twice the sampling | 5 | 80% [67%, 93%] (A on the same datasets: 80%) | -6% [-23%, 13%] | 21% (A: 20%) | 0 |
 
-With less data or more noise the intervals still contained the truth at about the stated rate, but the estimates were pulled down toward the prior (mean relative error -22% [-30%, -12%] with 5 regions and -14% [-24%, -4%] with 30% noise). The intervals were wide enough to cover that.
+With less data or more noise the intervals still contained the truth at about the stated rate, but the estimates came out lower (mean relative error -22% [-30%, -12%] with 5 regions and -14% [-24%, -4%] with 30% noise). Only search moved toward the prior; social and video moved away from it, so this is not simply a pull toward the prior. The intervals were wide enough to cover it.
 
 **Convergence.** R-hat is a convergence check; Meridian's health checks treat a model as likely converged when every R-hat is below 1.2.
 
@@ -127,7 +127,7 @@ With less data or more noise the intervals still contained the truth at about th
 | D | 0/20 | 1.03 | 45% | same |
 | E | 0/20 | 1.19 | 0% | same |
 
-No fit is dropped from any table. Refitting 5 datasets of A with twice the sampling moved the ROI estimates by 2% on average; coverage was 80% against 80% for the same datasets with the standard sampling. None of those 5 was above 1.2 at either length, so after a second-pass review I also refitted the 5 fits of A that were (seeds 8, 9, 10, 13, 16; post-hoc). With twice the sampling 4 of the 5 came below 1.2 (largest R-hat 1.23), their estimates moved by 4% on average, and their coverage was 93% against 93% with the standard sampling.
+No fit is dropped from any table. The largest R-hat anywhere is 2.20, in the scenario with hidden demand and no link to media. Refitting 5 datasets of A with twice the sampling moved the ROI estimates by 2% on average; coverage was 80% against 80% for the same datasets with the standard sampling. None of those 5 was above 1.2 at either length, so after a second-pass review I also refitted the 5 fits of A that were (seeds 8, 9, 10, 13, 16; post-hoc). With twice the sampling 4 of the 5 came below 1.2 (largest R-hat 1.23), their estimates moved by 4% on average, and their coverage was 93% against 93% with the standard sampling.
 
 ## What Meridian does well
 
@@ -144,7 +144,7 @@ No fit is dropped from any table. Refitting 5 datasets of A with twice the sampl
 3. True ROI is the channel's simulated incremental revenue over its spend, which equals the revenue lost when the channel is removed (a test checks this). It is the same definition, window and carryover treatment as the ROI Meridian reports.
 4. Scenario C's hidden demand is an AR(1) series per geo (week-to-week persistence 0.8) with a standard deviation of 15% of baseline. In C, media in a geo moves with it (correlation 0.49, measured in the simulated data).
 5. The experiment in scenario E returns the true ROI of search times a random error of 15%, and the prior built from it has the same 15% spread. A real experiment measures a marginal or regional effect, which is a further gap I do not model.
-6. Meridian's defaults everywhere else: priors, knots, maximum lag 8. Default knots means one per week (104) for the regional fits and a single knot, so no time effect, for the national fit. An analyst who adds the right control variable in scenario C would remove the bias; the scenario assumes that variable is not available.
+6. Meridian's defaults everywhere else, except in the post-hoc refits that say otherwise: priors, knots, maximum lag 8. Default knots means one per week (104) for the regional fits and a single knot, so no time effect, for the national fit. An analyst who adds the right control variable in scenario C would remove the bias; the scenario assumes that variable is not available.
 7. Sampling is 4 chains with 500 adaptation steps, 500 burn-in and 500 kept draws each, well short of Google's examples. 13 of the 100 main fits fail Meridian's own convergence check (R-hat below 1.2).
 8. Under 30% noise about one revenue cell in two thousand falls below zero and is set to zero, because Meridian rejects negative revenue.
 
@@ -179,7 +179,7 @@ All fits together took about 10 hours on a 2-core machine. The raw output of eve
 
 - Simulated data from a model close to Meridian's own. A response shape Meridian does not assume would be a harder test.
 - One strength of hidden demand (15%). The post-hoc scenarios vary the link to media, not the size of the swing.
-- Defaults only. A careful analyst tunes priors, knots and controls.
+- Defaults only, apart from the post-hoc refits. A careful analyst tunes priors, knots and controls.
 - 20 datasets per main scenario and 10 for most checks, so the intervals on coverage are wide.
 - Several fits did not reach R-hat below 1.2 (table above).
 - Nothing here covers reach and frequency, organic media, or budget optimization.
