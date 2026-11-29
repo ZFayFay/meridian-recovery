@@ -26,7 +26,7 @@ Meridian's 90% intervals contained the true ROI in 92% of cases, and the estimat
 
 ![coverage](figures/01_coverage.png)
 
-Summed to one national series and fitted with Meridian's national default, the same data gave a typical error of 71% against 25%, and search came out at 4.4x its true return. My rule that regions beat national data passed. A reviewer then pointed out why: the national default has no seasonal term, and my search spend follows the season. When I gave the national model a seasonal term, its typical error fell to 22%, as good as the regional fit. The rule passed and my reading of it was wrong.
+Summed to one national series and fitted with Meridian's national default, the same data gave a typical error of 71% against 25%, and search came out at 4.4x its true return. My rule that regions beat national data passed. A second-pass review of my draft showed why: the national default has no seasonal term, and my search spend follows the season. When I gave the national model a seasonal term, its typical error fell to 22%, as good as the regional fit. The rule passed and my reading of it was wrong.
 
 When the truth sat far from the prior, the share of intervals holding the truth fell to 78%, which passed my rule at its very edge. The weak channel, with a true ROI of 0.15, came out at 0.33, and the strong one, at 6, came out at 5.3. Both were pulled toward the default prior, which centers near 1.2.
 
