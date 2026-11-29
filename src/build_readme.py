@@ -67,7 +67,7 @@ def main():
     bad = res["A_seeds_with_rhat_above_1.2"]
     long_txt = (f"Refitting {long_['n_datasets']} datasets of A with twice the sampling moved the ROI estimates by {pc(base['A_long_sampling']['mean_abs_change_in_estimate'])} on average; "
                 f"coverage was {pc(long_['coverage']['value'])} against {pc(base['A_long_sampling']['baseline_coverage'])} for the same datasets with the standard sampling. "
-                f"None of those {long_['n_datasets']} was above 1.2 at either length, so after the review I also refitted the {len(bad)} fits of A that were (seeds {', '.join(str(x) for x in bad)}; post-hoc). "
+                f"None of those {long_['n_datasets']} was above 1.2 at either length, so after a second-pass review I also refitted the {len(bad)} fits of A that were (seeds {', '.join(str(x) for x in bad)}; post-hoc). "
                 f"With twice the sampling {hi['n_datasets'] - hi['fits_with_rhat_above_1.2']} of the {hi['n_datasets']} came below 1.2 (largest R-hat {hi['rhat_max']:.2f}), their estimates moved by {pc(base['A_long_sampling_high_rhat']['mean_abs_change_in_estimate'])} on average, "
                 f"and their coverage was {pc(hi['coverage']['value'])} against {pc(base['A_long_sampling_high_rhat']['baseline_coverage'])} with the standard sampling.")
     NL, NN, nat = sc["C_shocks_without_confounding"], sc["C_shocks_normal_effects"], ols["national_scenario_A"]
@@ -126,7 +126,7 @@ My written expectations were right on H1, H2, H4 and H5, wrong on H3 (I expected
 
   The national fit overstates search {X(ratio(D, 'search'))}, with intervals that never contain the truth, and its R-squared is {D['r_squared_mean']:.2f} against {A['r_squared_mean']:.2f} for the geo fit. The cause is my design meeting a default. Meridian's national default has one knot, which means no time effect, and my simulator puts search in phase with the sales season (correlation {nat['corr_of_media_with_the_season']['search']:.2f} on the national series; social {nat['corr_of_media_with_the_season']['social']:.2f}, video {nat['corr_of_media_with_the_season']['video']:.2f}). The national fit hands the season to search. A national regression with the true curves and no time terms does the same ({', '.join(f'{c} {X2(v)}' for c, v in nat['estimate_over_truth_no_time_terms'].items())}), and with seasonal terms it recovers all three ROIs ({', '.join(f'{c} {X2(v)}' for c, v in nat['estimate_over_truth_with_seasonal_terms'].items())}).
 
-  After the review I refitted the national model with knots (post-hoc; Google's knot guidance says to start a national model at one knot and add knots to capture seasonality, which I had not done):
+  After a second-pass review of the draft I refitted the national model with knots (post-hoc; Google's knot guidance says to start a national model at one knot and add knots to capture seasonality, which I had not done):
 
   | National fit | Datasets | Estimate / truth (search, social, video) | Coverage | Median absolute error | R-squared |
   |---|---|---|---|---|---|
@@ -224,7 +224,7 @@ All fits together took about {res['compute_hours_wall_clock']:.0f} hours on a 2-
 - The pre-registration was committed at 02:23 on 2026-11-28 (as `README.md` in commit `63c3f70`), before any full-size fit, and pushed to GitHub at about 09:45 the same day, when 22 of the 100 main fits had already run on my machine. The commit date is the only evidence of the order.
 - The code that runs the fits and applies the pass rules (`src/run_fits.py`, `src/build_results.py`) was first committed 15 minutes after the pre-registration, together with the first four full-size fits. The number of datasets for each robustness check (10, and 5 for the longer sampling) and the R-squared output were also fixed after the pre-registration.
 - The three extra confounding scenarios and the regression yardstick were added after I saw scenario C. They are labeled post-hoc wherever they appear.
-- After an independent review I added the national refits with knots, the refit with regional effects of either sign, and the longer refit of the fits that had not converged. They are post-hoc too.
+- After a second-pass review of the draft I added the national refits with knots, the refit with regional effects of either sign, and the longer refit of the fits that had not converged. They are post-hoc too.
 - The 30% noise check needed assumption 8.
 - H5 is judged on the difference in medians and H6 on the mean paired difference, as the pre-registered wording implies. Both verdicts are the same under either statistic.
 

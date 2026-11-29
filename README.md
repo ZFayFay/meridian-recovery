@@ -6,7 +6,7 @@
 
 ## Answer in three lines
 
-- On well-behaved data Meridian did what it says: its 90% intervals contained the true ROI in 92% [85%, 97%] of cases, with no clear bias (mean relative error -4% [-12%, 5%]), and regional data beat national data (typical error 25% against 71%).
+- On well-behaved data Meridian did what it says: its 90% intervals contained the true ROI in 92% [85%, 97%] of cases, with no clear bias (mean relative error -4% [-12%, 5%]), and the regional fit beat the default national fit (typical error 25% against 71%). That last gap came from the national default having no seasonal term: with 13 knots the national fit did as well as the regional one (22%).
 - When a hidden local demand swing moved both sales and media, Meridian overstated ROI 4.7x on average, its intervals contained the truth in 0 of 60 cases, and its fit looked excellent (R-squared 0.97). A plain regression that was handed the true response curves was just as wrong (4.8x), so the information is missing from the data and the fault is not Meridian's.
 - Setting the search prior from an experiment brought search from 4.1x to 2.7x of the truth, still outside every interval, and made the other two channels worse.
 
@@ -21,9 +21,9 @@
 | H3 | Default priors are a reasonable start when the truth is far from them | coverage 78% [63%, 90%] | PASS |
 | H4 | The model withstands media that follows local demand | coverage 0% [0%, 0%], ROI overstated 4.7x | FAIL |
 | H5 | Geo-level data beats national data | median absolute error 25% against 71%, difference -46% [-119%, -27%] | PASS |
-| H6 | An experiment-based prior fixes the calibrated channel | search error falls by 139% of the truth, search coverage 0% [0%, 0%] | FAIL |
+| H6 | An experiment-based prior fixes the calibrated channel | search goes from 4.1x to 2.7x of the truth, search coverage 0% [0%, 0%] | FAIL |
 
-My written expectations were right on H1, H2, H4 and H5, wrong on H3 (I expected a fail), and half right on H6 (I expected search to be fixed and the others left alone; search was only partly fixed and the others got worse).
+My written expectations were right on H1, H2, H4 and H5, wrong on H3 (I expected a fail), and half right on H6 (I expected search to be fixed and the others left alone; search was only partly fixed and the others got worse). H5 passed its rule, and the follow-up below shows the conclusion I would have drawn from it was wrong.
 
 ![Coverage](figures/01_coverage.png)
 ![Recovery](figures/02_recovery.png)
@@ -38,8 +38,8 @@ My written expectations were right on H1, H2, H4 and H5, wrong on H3 (I expected
 | social | 1.00 | 0.77 | [0.29, 1.57] | 20/20 | -13% | 0.25 |
 | video | 0.50 | 0.53 | [0.20, 1.12] | 19/20 | 9% | 0.16 |
 
-  Search, the always-on channel, is the weakest: 16 of 20 intervals contain the truth. Meridian ranked the three channels in the right order in 65% of datasets and picked the right top channel in 90%. The channel it ranked first was not overstated on average (2% [-13%, 21%]), so I see no winner's curse here.
-- **H3.** The rule passes on the boundary: the upper end of the interval on coverage is 90.0%, and one fewer covered interval would likely have failed it. The point estimate is 78% and the pull toward the prior is visible:
+  Search, the always-on channel, is the weakest: 16 of 20 intervals contain the truth. Meridian ranked the three channels in the right order in 65% of datasets and picked the right top channel in 90%. I found no sign of a winner's curse on clean data: the channel it ranked first was off by 2% [-13%, 21%] on average. With true ROIs this far apart the test is an easy one.
+- **H3.** The rule passes on the boundary: the upper end of the interval on coverage is 90.0% and the rule counts equality as a pass. With 20 datasets this rule can only fail a badly miscalibrated model, so a coverage of 78% is not evidence that the intervals are right far from the prior. The pull toward the prior is visible:
 
 | Channel | True ROI | Median estimate | Typical 90% interval | Intervals containing the truth | Mean relative error | Posterior width / prior width |
 |---|---|---|---|---|---|---|
@@ -57,7 +57,18 @@ My written expectations were right on H1, H2, H4 and H5, wrong on H3 (I expected
 | social | 1.00 | 1.14 | [0.42, 2.29] | 15/20 | 63% | 0.37 |
 | video | 0.50 | 0.29 | [0.11, 0.67] | 12/20 | -13% | 0.12 |
 
-  The national fit overstates the always-on channel (search) 4.4x, with intervals that never contain the truth, and its R-squared is 0.57 against 0.98 for the geo fit. With one national series, a channel that never switches off is hard to separate from the baseline.
+  The national fit overstates search 4.4x, with intervals that never contain the truth, and its R-squared is 0.57 against 0.98 for the geo fit. The cause is my design meeting a default. Meridian's national default has one knot, which means no time effect, and my simulator puts search in phase with the sales season (correlation 0.64 on the national series; social 0.04, video -0.38). The national fit hands the season to search. A national regression with the true curves and no time terms does the same (search 3.87x, social 1.11x, video -0.68x), and with seasonal terms it recovers all three ROIs (search 0.95x, social 1.07x, video 1.02x).
+
+  After the review I refitted the national model with knots (post-hoc; Google's knot guidance says to start a national model at one knot and add knots to capture seasonality, which I had not done):
+
+  | National fit | Datasets | Estimate / truth (search, social, video) | Coverage | Median absolute error | R-squared |
+  |---|---|---|---|---|---|
+  | Default (1 knot, pre-registered scenario D) | 20 | search 4.4x, social 1.6x, video 0.9x | 45% [33%, 57%] | 71% | 0.57 |
+  | 13 knots | 20 | search 1.0x, social 1.1x, video 1.2x | 92% [85%, 98%] | 22% | 0.94 |
+  | 26 knots | 20 | search 0.8x, social 1.0x, video 1.1x | 100% [100%, 100%] | 24% | 0.95 |
+  | Regional fit (scenario A) | 20 | search 0.9x, social 0.9x, video 1.1x | 92% [85%, 97%] | 25% | 0.98 |
+
+  With knots the national fit is about as accurate as the regional one on this data. So H5 passes by its pre-registered rule, and what it shows is that the national default should not be used on seasonal data, not that regions beat national data. Regional data still carries more variation than its sum; this test was not built to measure what that is worth.
 - **H6.** Scenario E by channel:
 
 | Channel | True ROI | Median estimate | Typical 90% interval | Intervals containing the truth | Mean relative error | Posterior width / prior width |
@@ -66,7 +77,7 @@ My written expectations were right on H1, H2, H4 and H5, wrong on H3 (I expected
 | social | 1.00 | 6.12 | [5.20, 7.27] | 0/20 | 501% | 0.42 |
 | video | 0.50 | 2.77 | [2.25, 3.35] | 0/20 | 450% | 0.23 |
 
-  The search prior was centered within 15% of the truth with a 90% range of about plus or minus 25%. The posterior for search ended at 5.46, outside that prior: the data overruled the experiment. Search's posterior interval was 1.6 times as wide as its prior. The error on social and video rose by 71% of the truth (71% [66%, 76%]), as the sales that search could no longer claim moved to them. Meridian ranked the channels in the right order in 20% of calibrated datasets, against 100% without calibration.
+  The search prior was centered on a simulated experiment estimate with a 15% standard error (the largest miss across the 20 datasets was 22%), with a 90% range of about plus or minus 25%. The posterior for search ended at 5.46, outside that prior. The confounded data outweighed it: 2,080 observations against one prior with a 15% spread. Search's posterior interval was 1.6 times as wide as its prior. The error on social and video rose by 71% of the truth (71% [66%, 76%]), as the sales that search could no longer claim moved to them. Meridian ranked the channels in the right order in 20% of calibrated datasets, against 100% without calibration.
 
 ![Calibration](figures/03_calibration.png)
 
@@ -89,22 +100,24 @@ Scenario C adds a persistent local demand swing (15% of baseline revenue, invisi
 
 What I read from this table:
 
-1. **The bias is ordinary omitted-variable bias.** The regression that knows the true curves is as wrong as Meridian wherever media is linked to hidden demand. No model can recover an ROI from data that does not contain it.
-2. **It takes very little.** A correlation of 0.04 between media and hidden demand was enough for Meridian to overstate ROI 3.1x. The reason is scale: each channel's effect is a few percent of revenue, and the hidden swing is 15%. The size of the swing is my assumption. Local demand in real markets moves for many reasons (weather, local economy, competitors), but I have no measurement that says 15% is typical.
+1. **The bias is ordinary omitted-variable bias.** The regression that knows the true curves is as wrong as Meridian wherever media is linked to hidden demand. A regression of sales on media cannot recover an ROI when the driver of both is missing. The yardstick itself is sound: over 300 clean datasets it returns 1.04x, 1.00x, 0.98x of the truth for the three channels, and its 0.93x on the 20 datasets of scenario A is within sampling error (standard error 0.04).
+2. **It takes very little.** A raw correlation of 0.04 between media and hidden demand was enough for Meridian to overstate ROI 3.1x. The raw figure understates what the model sees: once region and week effects are removed, the correlation of each channel's transformed media with hidden demand is 0.11 for the very weak link, 0.30 for the weak link and 0.67 for the strong one. The reason so little is enough is scale: within a region and week, a channel's effect varies by 1.2%, 0.7%, 0.6% of baseline (search, social, video), and the hidden swing is 15%. The size of the swing is my assumption. Local demand in real markets moves for many reasons (weather, local economy, competitors), but I have no measurement that says 15% is typical.
 3. **The bias does not keep growing** from the weak to the strong link, in Meridian or in the regression. I think saturation is the cause (a strong link pushes media into the flat part of the response curve), but I did not test that.
-4. **One part is specific to Meridian.** With demand swings that have no link to media, the regression is about right (1.1x) and Meridian overstates the two flighted channels (search 0.9x, social 2.1x, video 2.6x), with coverage of 47%. Meridian restricts media effects to be positive, which is my first suspect, since a positive-only effect can absorb unexplained upswings and cannot give them back. I have not confirmed it. 2 of these 10 fits also had an R-hat above 1.2.
-5. **R-squared does not warn you.** It is 0.97 in C and 0.98 in A.
+4. **One part is specific to Meridian's default.** With demand swings that have no link to media, the regression is about right (1.1x) and Meridian overstates the two flighted channels (search 0.9x, social 2.1x, video 2.6x), with coverage of 47%. Non-convergence is not the cause: 2 of these 10 fits had an R-hat above 1.2, and coverage among the others is 42%. By default Meridian gives every region its own media effect and restricts it to be positive (`media_effects_dist='log_normal'`), so a region's chance upswings can be credited to media and its downswings cannot be debited. I refitted the same 8 datasets with `media_effects_dist='normal'`, which lets regional effects take either sign (post-hoc): search 0.8x, social 1.2x, video 1.4x, coverage 92%. Most of the bias went away, so the positive-only regional effect is the main cause here. 2 of those 8 refits had an R-hat above 1.2. Two other differences from the regression remain untested: Meridian estimates the carryover and saturation curves, and its default prior is centered above the true ROI of the weaker channels.
+5. **R-squared does not warn you, and could not have.** It is 0.97 in C and 0.98 in A. Meridian's R-squared is computed on raw regional revenue, where region size alone gives 0.96 in A, and a prediction with no media in it (region mean times week mean) scores 0.98 in A and 0.94 in C.
 
 ## Checks fixed before running, and what each changed
 
-| Check | Datasets | Coverage | Median absolute error | Fits with R-hat above 1.2 |
-|---|---|---|---|---|
-| A with 5 geos | 10 | 97% [90%, 100%] (A on the same datasets: 90%) | 26% (A: 32%) | 2 |
-| A with 52 weeks | 10 | 97% [90%, 100%] (A on the same datasets: 90%) | 35% (A: 32%) | 0 |
-| A with 30% noise | 10 | 93% [83%, 100%] (A on the same datasets: 90%) | 23% (A: 32%) | 2 |
-| A with twice the sampling | 5 | 80% [67%, 93%] (A on the same datasets: 80%) | 21% (A: 20%) | 0 |
+| Check | Datasets | Coverage | Mean relative error | Median absolute error | Fits with R-hat above 1.2 |
+|---|---|---|---|---|---|
+| A with 5 geos | 10 | 97% [90%, 100%] (A on the same datasets: 90%) | -22% [-30%, -12%] | 26% (A: 32%) | 2 |
+| A with 52 weeks | 10 | 97% [90%, 100%] (A on the same datasets: 90%) | 4% [-12%, 19%] | 35% (A: 32%) | 0 |
+| A with 30% noise | 10 | 93% [83%, 100%] (A on the same datasets: 90%) | -14% [-24%, -4%] | 23% (A: 32%) | 2 |
+| A with twice the sampling | 5 | 80% [67%, 93%] (A on the same datasets: 80%) | -6% [-23%, 13%] | 21% (A: 20%) | 0 |
 
-Less data made the intervals wider and kept them honest. **Convergence.** R-hat is a convergence check; Meridian's health checks treat a model as likely converged when every R-hat is below 1.2.
+With less data or more noise the intervals still contained the truth at about the stated rate, but the estimates were pulled down toward the prior (mean relative error -22% [-30%, -12%] with 5 regions and -14% [-24%, -4%] with 30% noise). The intervals were wide enough to cover that.
+
+**Convergence.** R-hat is a convergence check; Meridian's health checks treat a model as likely converged when every R-hat is below 1.2.
 
 | Scenario | Fits with R-hat above 1.2 | Largest R-hat | Coverage, all fits | Coverage, fits at or below 1.2 only |
 |---|---|---|---|---|
@@ -114,31 +127,31 @@ Less data made the intervals wider and kept them honest. **Convergence.** R-hat 
 | D | 0/20 | 1.03 | 45% | same |
 | E | 0/20 | 1.19 | 0% | same |
 
-No fit is dropped from any table. Refitting 5 datasets of A with twice the sampling moved the ROI estimates by 2% on average; coverage was 80% against 80% for the same datasets with the standard sampling, and 0 of the 5 long fits still had an R-hat above 1.2.
+No fit is dropped from any table. Refitting 5 datasets of A with twice the sampling moved the ROI estimates by 2% on average; coverage was 80% against 80% for the same datasets with the standard sampling. None of those 5 was above 1.2 at either length, so after the review I also refitted the 5 fits of A that were (seeds 8, 9, 10, 13, 16; post-hoc). With twice the sampling 4 of the 5 came below 1.2 (largest R-hat 1.23), their estimates moved by 4% on average, and their coverage was 93% against 93% with the standard sampling.
 
 ## What Meridian does well
 
-- Its uncertainty is honest when its assumptions hold, including with a quarter of the regions or half the weeks.
-- It was not fooled into a winner's curse when ranking channels on clean data.
-- Geo-level modeling does what Google says it does. The national fit of the same data was far worse.
+- Its intervals contained the truth at about the stated rate on clean data, including with a quarter of the regions or half the weeks. Search, the always-on channel, was covered less often (16/20 in A, 13/20 in B).
+- It showed no winner's curse when ranking channels on clean data, in a test where the channels were easy to tell apart.
+- The regional fit absorbed a seasonal pattern that fooled the default national fit, with no tuning. The national fit needed knots to do the same.
 - It exposes ROI priors as the place to put experimental evidence, which is the right design. My test shows the limit of a single-channel prior against strongly confounded data, not a flaw in the idea.
 - Google's documentation is upfront about this limit. Its required-assumptions page says the causal reading holds "if all confounding variables are measured and included in the control array" and that "there is no statistical test to determine this from your data". Its health-checks page says a model with the best fit metrics "is not always the best model for causal insights". Scenario C puts a number on those sentences.
 
 ## Assumptions, each one explicit
 
-1. The simulator is close to Meridian's own model form (geometric carryover, Hill saturation, geo hierarchy). This favors Meridian in scenarios A, B and D.
+1. The simulator is close to Meridian's own model form (geometric carryover, Hill saturation, geo hierarchy). This favors Meridian in scenarios A, B and D. One difference: my baseline is a region level times a seasonal pattern, and Meridian's is additive.
 2. Media coefficients are the same in every geo, and the control has one national coefficient.
-3. True ROI is computed in the simulator by removing a channel and dividing the lost revenue by its spend.
+3. True ROI is the channel's simulated incremental revenue over its spend, which equals the revenue lost when the channel is removed (a test checks this). It is the same definition, window and carryover treatment as the ROI Meridian reports.
 4. Scenario C's hidden demand is an AR(1) series per geo (week-to-week persistence 0.8) with a standard deviation of 15% of baseline. In C, media in a geo moves with it (correlation 0.49, measured in the simulated data).
 5. The experiment in scenario E returns the true ROI of search times a random error of 15%, and the prior built from it has the same 15% spread. A real experiment measures a marginal or regional effect, which is a further gap I do not model.
-6. Meridian's defaults everywhere else: priors, knots, maximum lag 8. An analyst who adds the right control variable in scenario C would remove the bias; the scenario assumes that variable is not available.
-7. Sampling is 4 chains with 500 kept draws each, less than Google's examples use.
+6. Meridian's defaults everywhere else: priors, knots, maximum lag 8. Default knots means one per week (104) for the regional fits and a single knot, so no time effect, for the national fit. An analyst who adds the right control variable in scenario C would remove the bias; the scenario assumes that variable is not available.
+7. Sampling is 4 chains with 500 adaptation steps, 500 burn-in and 500 kept draws each, well short of Google's examples. 13 of the 100 main fits fail Meridian's own convergence check (R-hat below 1.2).
 8. Under 30% noise about one revenue cell in two thousand falls below zero and is set to zero, because Meridian rejects negative revenue.
 
 ## How to run
 
 ```bash
-python -m venv .venv && .venv/bin/pip install -r requirements.txt
+python3.13 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python src/run_fits.py main 100000      # 100 fits, restartable; about 4 minutes per geo fit on 2 CPU cores
 .venv/bin/python src/run_fits.py checks 100000    # the pre-registered robustness fits
 .venv/bin/python src/run_fits.py posthoc 100000   # the scenarios added after the main results
@@ -147,15 +160,18 @@ python -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python src/make_figures.py              # results.json -> figures/
 .venv/bin/python src/build_readme.py              # results.json -> this file
 .venv/bin/python src/build_post.py                # results.json -> medium_post.md
+.venv/bin/python src/build_notebook.py && jupyter nbconvert --to notebook --execute --inplace analysis.ipynb
 .venv/bin/python -m pytest -q tests
 ```
 
-All fits together took about 9 hours on a 2-core machine. The raw output of every fit is in `checks/raw/`, so everything after the fits reruns in seconds. `analysis.ipynb` shows the same results with the charts and only reads the result files.
+All fits together took about 10 hours on a 2-core machine. The raw output of every fit is in `checks/raw/`, so everything after the fits reruns in seconds. `analysis.ipynb` shows the same results with the charts and only reads the result files.
 
 ## Deviations from the pre-registration
 
-- The pre-registration was committed at 02:23 on 2026-11-28, before any full-size fit, and pushed to GitHub at about 09:45 the same day, when 22 of the 100 main fits had already run on my machine. The commit date is the only evidence of the order.
+- The pre-registration was committed at 02:23 on 2026-11-28 (as `README.md` in commit `63c3f70`), before any full-size fit, and pushed to GitHub at about 09:45 the same day, when 22 of the 100 main fits had already run on my machine. The commit date is the only evidence of the order.
+- The code that runs the fits and applies the pass rules (`src/run_fits.py`, `src/build_results.py`) was first committed 15 minutes after the pre-registration, together with the first four full-size fits. The number of datasets for each robustness check (10, and 5 for the longer sampling) and the R-squared output were also fixed after the pre-registration.
 - The three extra confounding scenarios and the regression yardstick were added after I saw scenario C. They are labeled post-hoc wherever they appear.
+- After an independent review I added the national refits with knots, the refit with regional effects of either sign, and the longer refit of the fits that had not converged. They are post-hoc too.
 - The 30% noise check needed assumption 8.
 - H5 is judged on the difference in medians and H6 on the mean paired difference, as the pre-registered wording implies. Both verdicts are the same under either statistic.
 
@@ -167,7 +183,8 @@ All fits together took about 9 hours on a 2-core machine. The raw output of ever
 - 20 datasets per main scenario and 10 for most checks, so the intervals on coverage are wide.
 - Several fits did not reach R-hat below 1.2 (table above).
 - Nothing here covers reach and frequency, organic media, or budget optimization.
-- Six hypotheses, no correction for multiple comparisons. H3 passes narrowly.
+- Six hypotheses, no correction for multiple comparisons. H3 passes on the boundary.
+- I count how often a 90% credible interval contains a truth that I fixed. A credible interval promises that rate only on average over the prior, so some shortfall far from the prior (scenario B) is expected behavior, not a defect.
 
 ## Glossary
 
