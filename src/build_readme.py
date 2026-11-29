@@ -63,10 +63,19 @@ def main():
 
     conv = "\n".join(f"| {k[0]} | {s['fits_with_rhat_above_1.2']}/{s['n_datasets']} | {s['rhat_max']:.2f} | {pc(s['coverage']['value'])} | "
                      f"{pc(s['coverage_rhat_ok_only']) if 'coverage_rhat_ok_only' in s else 'same'} |" for k, s in [(k, sc[k]) for k in ["A_textbook", "B_far_from_prior", "C_confounded", "D_national", "E_calibrated"]])
-    long_ = sc.get("A_long_sampling")
+    long_, hi = sc["A_long_sampling"], sc["A_long_sampling_high_rhat"]
+    bad = res["A_seeds_with_rhat_above_1.2"]
     long_txt = (f"Refitting {long_['n_datasets']} datasets of A with twice the sampling moved the ROI estimates by {pc(base['A_long_sampling']['mean_abs_change_in_estimate'])} on average; "
-                f"coverage was {pc(long_['coverage']['value'])} against {pc(base['A_long_sampling']['baseline_coverage'])} for the same datasets with the standard sampling, "
-                f"and {long_['fits_with_rhat_above_1.2']} of the {long_['n_datasets']} long fits still had an R-hat above 1.2.") if long_ else "The longer-sampling refits have not run yet."
+                f"coverage was {pc(long_['coverage']['value'])} against {pc(base['A_long_sampling']['baseline_coverage'])} for the same datasets with the standard sampling. "
+                f"None of those {long_['n_datasets']} was above 1.2 at either length, so after the review I also refitted the {len(bad)} fits of A that were (seeds {', '.join(str(x) for x in bad)}; post-hoc). "
+                f"With twice the sampling {hi['n_datasets'] - hi['fits_with_rhat_above_1.2']} of the {hi['n_datasets']} came below 1.2 (largest R-hat {hi['rhat_max']:.2f}), their estimates moved by {pc(base['A_long_sampling_high_rhat']['mean_abs_change_in_estimate'])} on average, "
+                f"and their coverage was {pc(hi['coverage']['value'])} against {pc(base['A_long_sampling_high_rhat']['baseline_coverage'])} with the standard sampling.")
+    NL, NN, nat = sc["C_shocks_without_confounding"], sc["C_shocks_normal_effects"], ols["national_scenario_A"]
+    K13 = {"knots": 13, "s": sc["D_national_13_knots"]}
+    knot_rows = "\n".join(f"  | {label} | {k['n_datasets']} | {ratios(k)} | {E(k['coverage'])} | {pc(k['median_abs_rel_err']['value'])} | {k['r_squared_mean']:.2f} |"
+                          for label, k in [("Default (1 knot, pre-registered scenario D)", D), ("13 knots", sc["D_national_13_knots"]), ("26 knots", sc["D_national_26_knots"])])
+    assert NN["coverage"]["value"] > NL["coverage"]["value"] + 0.2, "the README says most of the bias went away with normal regional effects"
+    assert abs(K13["s"]["median_abs_rel_err"]["value"] - A["median_abs_rel_err"]["value"]) < 0.1, "the README says the national fit with knots matches the regional fit"
 
     text = f"""# Does Google's Meridian recover a return on ad spend that I planted in the data?
 
@@ -76,7 +85,7 @@ def main():
 
 ## Answer in three lines
 
-- On well-behaved data Meridian did what it says: its 90% intervals contained the true ROI in {E(A['coverage'])} of cases, with no clear bias (mean relative error {E(A['mean_rel_err'])}), and regional data beat national data (typical error {pc(gd['median_abs_rel_err_first'])} against {pc(gd['median_abs_rel_err_second'])}).
+- On well-behaved data Meridian did what it says: its 90% intervals contained the true ROI in {E(A['coverage'])} of cases, with no clear bias (mean relative error {E(A['mean_rel_err'])}), and the regional fit beat the default national fit (typical error {pc(gd['median_abs_rel_err_first'])} against {pc(gd['median_abs_rel_err_second'])}). That last gap came from the national default having no seasonal term: with {K13['knots']} knots the national fit did as well as the regional one ({pc(K13['s']['median_abs_rel_err']['value'])}).
 - When a hidden local demand swing moved both sales and media, Meridian overstated ROI {X(C['estimate_over_truth_mean'])} on average, its intervals contained the truth in {C['covered_count']} of {C['channel_fits']} cases, and its fit looked excellent (R-squared {C['r_squared_mean']:.2f}). A plain regression that was handed the true response curves was just as wrong ({X(ols['C_confounded']['estimate_over_truth_mean'])}), so the information is missing from the data and the fault is not Meridian's.
 - Setting the search prior from an experiment brought search from {X(ratio(C, 'search'))} to {X(ratio(Ecal, 'search'))} of the truth, still outside every interval, and made the other two channels worse.
 
@@ -93,7 +102,7 @@ def main():
 | H5 | Geo-level data beats national data | median absolute error {pc(gd['median_abs_rel_err_first'])} against {pc(gd['median_abs_rel_err_second'])}, difference {E(gd['difference_in_medians'])} | {V('H5')} |
 | H6 | An experiment-based prior fixes the calibrated channel | search goes from {X(ratio(C, 'search'))} to {X(ratio(Ecal, 'search'))} of the truth, search coverage {E(Ecal['by_channel']['search']['coverage'])} | {V('H6')} |
 
-My written expectations were right on H1, H2, H4 and H5, wrong on H3 (I expected a fail), and half right on H6 (I expected search to be fixed and the others left alone; search was only partly fixed and the others got worse).
+My written expectations were right on H1, H2, H4 and H5, wrong on H3 (I expected a fail), and half right on H6 (I expected search to be fixed and the others left alone; search was only partly fixed and the others got worse). H5 passed its rule, and the follow-up below shows the conclusion I would have drawn from it was wrong.
 
 ![Coverage](figures/01_coverage.png)
 ![Recovery](figures/02_recovery.png)
@@ -115,7 +124,16 @@ My written expectations were right on H1, H2, H4 and H5, wrong on H3 (I expected
 
 {chan_table(D)}
 
-  The national fit overstates the always-on channel (search) {X(ratio(D, 'search'))}, with intervals that never contain the truth, and its R-squared is {D['r_squared_mean']:.2f} against {A['r_squared_mean']:.2f} for the geo fit. With one national series, a channel that never switches off is hard to separate from the baseline.
+  The national fit overstates search {X(ratio(D, 'search'))}, with intervals that never contain the truth, and its R-squared is {D['r_squared_mean']:.2f} against {A['r_squared_mean']:.2f} for the geo fit. The cause is my design meeting a default. Meridian's national default has one knot, which means no time effect, and my simulator puts search in phase with the sales season (correlation {nat['corr_of_media_with_the_season']['search']:.2f} on the national series; social {nat['corr_of_media_with_the_season']['social']:.2f}, video {nat['corr_of_media_with_the_season']['video']:.2f}). The national fit hands the season to search. A national regression with the true curves and no time terms does the same ({', '.join(f'{c} {X2(v)}' for c, v in nat['estimate_over_truth_no_time_terms'].items())}), and with seasonal terms it recovers all three ROIs ({', '.join(f'{c} {X2(v)}' for c, v in nat['estimate_over_truth_with_seasonal_terms'].items())}).
+
+  After the review I refitted the national model with knots (post-hoc; Google's knot guidance says to start a national model at one knot and add knots to capture seasonality, which I had not done):
+
+  | National fit | Datasets | Estimate / truth (search, social, video) | Coverage | Median absolute error | R-squared |
+  |---|---|---|---|---|---|
+{knot_rows}
+  | Regional fit (scenario A) | {A['n_datasets']} | {ratios(A)} | {E(A['coverage'])} | {pc(A['median_abs_rel_err']['value'])} | {A['r_squared_mean']:.2f} |
+
+  With knots the national fit is about as accurate as the regional one on this data. So H5 passes by its pre-registered rule, and what it shows is that the national default should not be used on seasonal data, not that regions beat national data. Regional data still carries more variation than its sum; this test was not built to measure what that is worth.
 - **H6.** Scenario E by channel:
 
 {chan_table(Ecal)}
@@ -142,7 +160,7 @@ What I read from this table:
 1. **The bias is ordinary omitted-variable bias.** The regression that knows the true curves is as wrong as Meridian wherever media is linked to hidden demand. A regression of sales on media cannot recover an ROI when the driver of both is missing. The yardstick itself is sound: over 300 clean datasets it returns {', '.join(f'{X2(v)}' for v in y300['by_channel'].values())} of the truth for the three channels, and its {X2(ols['A_textbook']['estimate_over_truth_mean'])} on the 20 datasets of scenario A is within sampling error (standard error {y300['standard_error_of_the_20_dataset_mean']:.2f}).
 2. **It takes very little.** A raw correlation of {sc['C_very_mild_confounding']['corr_media_demand_mean']:.2f} between media and hidden demand was enough for Meridian to overstate ROI {X(sc['C_very_mild_confounding']['estimate_over_truth_mean'])}. The raw figure understates what the model sees: once region and week effects are removed, the correlation of each channel's transformed media with hidden demand is {ols['C_very_mild_confounding']['corr_within_region_and_week_mean']:.2f} for the very weak link, {ols['C_mild_confounding']['corr_within_region_and_week_mean']:.2f} for the weak link and {ols['C_confounded']['corr_within_region_and_week_mean']:.2f} for the strong one. The reason so little is enough is scale: within a region and week, a channel's effect varies by {', '.join(pc(v, 1) for v in ols['C_very_mild_confounding']['effect_sd_share_of_baseline'].values())} of baseline (search, social, video), and the hidden swing is 15%. The size of the swing is my assumption. Local demand in real markets moves for many reasons (weather, local economy, competitors), but I have no measurement that says 15% is typical.
 3. **The bias does not keep growing** from the weak to the strong link, in Meridian or in the regression. I think saturation is the cause (a strong link pushes media into the flat part of the response curve), but I did not test that.
-4. **One part is specific to Meridian.** With demand swings that have no link to media, the regression is about right ({X(ols['C_shocks_without_confounding']['estimate_over_truth_mean'])}) and Meridian overstates the two flighted channels ({ratios(sc['C_shocks_without_confounding'])}), with coverage of {pc(sc['C_shocks_without_confounding']['coverage']['value'])}. Meridian restricts media effects to be positive, which is my first suspect, since a positive-only effect can absorb unexplained upswings and cannot give them back. I have not confirmed it. {sc['C_shocks_without_confounding']['fits_with_rhat_above_1.2']} of these {sc['C_shocks_without_confounding']['n_datasets']} fits also had an R-hat above 1.2.
+4. **One part is specific to Meridian's default.** With demand swings that have no link to media, the regression is about right ({X(ols['C_shocks_without_confounding']['estimate_over_truth_mean'])}) and Meridian overstates the two flighted channels ({ratios(NL)}), with coverage of {pc(NL['coverage']['value'])}. Non-convergence is not the cause: {NL['fits_with_rhat_above_1.2']} of these {NL['n_datasets']} fits had an R-hat above 1.2, and coverage among the others is {pc(NL['coverage_rhat_ok_only'])}. By default Meridian gives every region its own media effect and restricts it to be positive (`media_effects_dist='log_normal'`), so a region's chance upswings can be credited to media and its downswings cannot be debited. I refitted the same {NN['n_datasets']} datasets with `media_effects_dist='normal'`, which lets regional effects take either sign (post-hoc): {ratios(NN)}, coverage {pc(NN['coverage']['value'])}. Most of the bias went away, so the positive-only regional effect is the main cause here. {NN['fits_with_rhat_above_1.2']} of those {NN['n_datasets']} refits had an R-hat above 1.2. Two other differences from the regression remain untested: Meridian estimates the carryover and saturation curves, and its default prior is centered above the true ROI of the weaker channels.
 5. **R-squared does not warn you, and could not have.** It is {C['r_squared_mean']:.2f} in C and {A['r_squared_mean']:.2f} in A. Meridian's R-squared is computed on raw regional revenue, where region size alone gives {ols['A_textbook']['r2_region_mean_only']:.2f} in A, and a prediction with no media in it (region mean times week mean) scores {ols['A_textbook']['r2_no_media']:.2f} in A and {ols['C_confounded']['r2_no_media']:.2f} in C.
 
 ## Checks fixed before running, and what each changed
@@ -168,7 +186,7 @@ No fit is dropped from any table. {long_txt}
 
 - Its intervals contained the truth at about the stated rate on clean data, including with a quarter of the regions or half the weeks. Search, the always-on channel, was covered less often ({A['by_channel']['search']['covered_count']}/{A['n_datasets']} in A, {B['by_channel']['search']['covered_count']}/{B['n_datasets']} in B).
 - It showed no winner's curse when ranking channels on clean data, in a test where the channels were easy to tell apart.
-- Geo-level modeling does what Google says it does. The national fit of the same data was far worse.
+- The regional fit absorbed a seasonal pattern that fooled the default national fit, with no tuning. The national fit needed knots to do the same.
 - It exposes ROI priors as the place to put experimental evidence, which is the right design. My test shows the limit of a single-channel prior against strongly confounded data, not a flaw in the idea.
 - Google's documentation is upfront about this limit. Its required-assumptions page says the causal reading holds "if all confounding variables are measured and included in the control array" and that "there is no statistical test to determine this from your data". Its health-checks page says a model with the best fit metrics "is not always the best model for causal insights". Scenario C puts a number on those sentences.
 
@@ -206,6 +224,7 @@ All fits together took about {res['compute_hours_wall_clock']:.0f} hours on a 2-
 - The pre-registration was committed at 02:23 on 2026-11-28 (as `README.md` in commit `63c3f70`), before any full-size fit, and pushed to GitHub at about 09:45 the same day, when 22 of the 100 main fits had already run on my machine. The commit date is the only evidence of the order.
 - The code that runs the fits and applies the pass rules (`src/run_fits.py`, `src/build_results.py`) was first committed 15 minutes after the pre-registration, together with the first four full-size fits. The number of datasets for each robustness check (10, and 5 for the longer sampling) and the R-squared output were also fixed after the pre-registration.
 - The three extra confounding scenarios and the regression yardstick were added after I saw scenario C. They are labeled post-hoc wherever they appear.
+- After an independent review I added the national refits with knots, the refit with regional effects of either sign, and the longer refit of the fits that had not converged. They are post-hoc too.
 - The 30% noise check needed assumption 8.
 - H5 is judged on the difference in medians and H6 on the mean paired difference, as the pre-registered wording implies. Both verdicts are the same under either statistic.
 

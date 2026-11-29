@@ -17,7 +17,8 @@ import build_results as br  # noqa: E402
 import simulate as S  # noqa: E402
 
 EXPECTED = {"A_textbook": 20, "B_far_from_prior": 20, "C_confounded": 20, "D_national": 20, "E_calibrated": 20, "A_5_geos": 10, "A_52_weeks": 10,
-            "A_noise_30": 10, "A_long_sampling": 5, "C_mild_confounding": 10, "C_shocks_without_confounding": 10, "C_very_mild_confounding": 10}
+            "A_noise_30": 10, "A_long_sampling": 5, "C_mild_confounding": 10, "C_shocks_without_confounding": 10, "C_very_mild_confounding": 10,
+            "D_national_13_knots": 20, "D_national_26_knots": 20, "A_long_sampling_high_rhat": 5, "C_shocks_normal_effects": 10}
 
 
 @pytest.mark.parametrize("kw,target", [({}, (2.0, 1.0, 0.5)), ({"true_roi": (6.0, 1.2, 0.15)}, (6.0, 1.2, 0.15)), ({"confounding": 1.0, "demand_sd": 0.15}, (2.0, 1.0, 0.5))])
@@ -106,3 +107,9 @@ def test_no_absolute_paths_or_leftovers():
     for f in list((ROOT / "src").glob("*.py")) + [ROOT / "README.md", ROOT / "medium_post.md"]:
         text = f.read_text()
         assert "/home/" not in text and "TODO" not in text and "/tmp/" not in text, f.name
+
+
+def test_high_noise_touches_at_most_one_cell_per_dataset():
+    for seed in range(10):
+        df, _ = S.simulate(S.Scenario("x", noise_sd=0.30), seed)
+        assert (df.revenue == 0).sum() <= 1
